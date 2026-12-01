@@ -200,16 +200,13 @@ void check_drawing(test::TestReport& report, HandPanProcessor& processor, Sequen
     roll.clear();
     report.expect(hits().empty(), "Clear with nothing selected: the whole pattern");
 
-    // ticket 15: Alt + click lays a finger without striking, onto 'O' when close to it; a tooltip names the spot
-    const juce::ModifierKeys ALT{juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::altModifier};
+    // ticket 15: a hit dropped near 'O' lands on it, and is struck on it
     const FieldPoint o = FieldShapes::octave_antinode();
-    click(roll, roll.field_spot(3, 4, {o.x + 0.03, 0.02}), ALT);
+    click(roll, roll.field_spot(3, 4, {o.x + 0.03, 0.02}));
     const auto compiled = PatternCompiler::compile(processor.pattern(), processor.notes(), PlayerHands{});
-    const bool on_o = compiled.size() == 2 && compiled[1].kind == TouchKind::rest &&
-                      std::hypot(compiled[1].point.x - o.x, compiled[1].point.y - o.y) < 1e-9;
-    report.expect(hits().size() == 1 && hits()[0].kind == HitKind::rest && hits()[0].step == 3 &&
-                      hits()[0].field == 4 && on_o,
-                  "Alt + click near 'O': a finger laid there, no strike, exactly on 'O' as heard");
+    report.expect(hits().size() == 1 && compiled.size() == 1 &&
+                      std::hypot(compiled[0].point.x - o.x, compiled[0].point.y - o.y) < 1e-9,
+                  "a hit put near 'O': on 'O', exactly, as heard");
     roll.clear();
     check_bar_copy(report, processor, roll);
 }

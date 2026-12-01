@@ -4,8 +4,8 @@
 // A pattern as it is played, solved off the audio thread: each hit on its beat, struck by its hand, at the velocity
 // of its circle and of that hand, where it was drawn; the strikes that share a field and a step are a flam, the
 // loudest on the beat, each softer one a FLAM_GAP before the next. A muted hit strikes and leaves its finger on the
-// field, a resting hit only lays it there: it stays until the field is touched again (lifted first, even by itself
-// on the next loop).
+// field; a harmonic lays a finger on one sweet spot and strikes another; a finger laid stays until the field is
+// touched again (lifted first, even by itself on the next loop).
 #pragma once
 
 #include <algorithm>
@@ -62,11 +62,11 @@ public:
                              return hits[a].size > hits[b].size; // the loudest first: on the beat
                          });
 
-        // each hit's place in its flam: the strikes before it on the same field and step (a finger laid is no grace)
+        // each hit's place in its flam: the hits before it on the same field and step
         std::vector<int> grace(hits.size(), 0);
         for (size_t k = 0; k < order.size(); ++k)
             for (size_t j = k; j-- > 0 && same_place(hits[order[j]], hits[order[k]]);)
-                grace[order[k]] += hits[order[j]].kind != HitKind::rest ? 1 : 0;
+                ++grace[order[k]];
 
         // a field touched at a step: what lay on it is lifted first (at the earliest grace; only on the fields where
         // a finger may lie), then the fingers that stay are laid, then the strikes fall
@@ -87,19 +87,52 @@ public:
                     touch(lead, pattern, notes, hands[order[first]], -earliest * FLAM_GAP, TouchKind::lift));
             for (size_t k = first; k < end; ++k)
                 if (hits[order[k]].kind != HitKind::strike)
-                    strikes.push_back(touch(hits[order[k]], pattern, notes, hands[order[k]],
-                                            -grace[order[k]] * FLAM_GAP, TouchKind::rest));
-            for (size_t k = first; k < end; ++k)
-                if (hits[order[k]].kind != HitKind::rest)
                 {
-                    ScheduledStrike s = touch(hits[order[k]], pattern, notes, hands[order[k]],
-                                              -grace[order[k]] * FLAM_GAP, TouchKind::strike);
-                    s.velocity = hand_velocity(hit_velocity(hits[order[k]].size), s.hand, player);
-                    strikes.push_back(s);
+                    ScheduledStrike laid = touch(hits[order[k]], pattern, notes, hands[order[k]],
+                                                 -grace[order[k]] * FLAM_GAP, TouchKind::rest);
+                    laid.point = finger_place(hits[order[k]]);
+                    strikes.push_back(laid);
                 }
+            for (size_t k = first; k < end; ++k)
+            {
+                ScheduledStrike s = touch(hits[order[k]], pattern, notes, hands[order[k]], -grace[order[k]] * FLAM_GAP,
+                                          TouchKind::strike);
+                s.point = strike_place(hits[order[k]]);
+                s.velocity = hand_velocity(hit_velocity(hits[order[k]].size), s.hand, player);
+                strikes.push_back(s);
+            }
             first = end;
         }
         return strikes;
+    }
+
+    // where a hit strikes: where it is drawn; a harmonic on the sweet spot of the mode it brings out ('P' the fifth,
+    // 'O' the octave)
+    static FieldPoint strike_place(const PatternHit& hit)
+    {
+        switch (hit.kind)
+        {
+        case HitKind::harmonic_fifth:
+            return FieldShapes::fifth_antinode();
+        case HitKind::harmonic_octave:
+            return FieldShapes::octave_antinode();
+        default:
+            return RollGeometry::field_place(hit.x, hit.y, hit.size); // where the player sees it
+        }
+    }
+
+    // where its finger stays: a muted strike's where it struck; a harmonic's on the sweet spot of the mode it damps
+    static FieldPoint finger_place(const PatternHit& hit)
+    {
+        switch (hit.kind)
+        {
+        case HitKind::harmonic_fifth:
+            return FieldShapes::octave_antinode();
+        case HitKind::harmonic_octave:
+            return FieldShapes::fifth_antinode();
+        default:
+            return strike_place(hit);
+        }
     }
 
 private:
@@ -113,7 +146,6 @@ private:
         s.offset = offset;
         s.note = notes[(size_t)hit.field];
         s.hand = hand;
-        s.point = RollGeometry::field_place(hit.x, hit.y, hit.size); // where the player sees it
         s.kind = kind;
         return s;
     }

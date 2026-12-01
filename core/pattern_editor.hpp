@@ -24,7 +24,16 @@ public:
                                   [step](const PatternHit& h) { return h.step == step; });
     }
 
-    // every step within the pattern and holding two hits at most
+    // the hands the hits of a step take (a harmonic both)
+    static int hands_at(const Pattern& pattern, int step)
+    {
+        int hands = 0;
+        for (const PatternHit& h : pattern.hits)
+            hands += h.step == step ? hands_of(h.kind) : 0;
+        return hands;
+    }
+
+    // every step within the pattern and taking two hands at most
     static bool playable(const Pattern& pattern)
     {
         std::vector<int> count((size_t)std::max(0, pattern.step_count()), 0);
@@ -32,7 +41,7 @@ public:
         {
             if (h.step < 0 || h.step >= pattern.step_count())
                 return false;
-            if (++count[(size_t)h.step] > MAX_HITS_PER_STEP)
+            if ((count[(size_t)h.step] += hands_of(h.kind)) > MAX_HITS_PER_STEP)
                 return false;
         }
         return true;
@@ -46,10 +55,11 @@ public:
         return indices;
     }
 
-    // the hit's index, or -1 when it does not fit (past the pattern, or a third hit at its step)
+    // the hit's index, or -1 when it does not fit (past the pattern, or more hands than two at its step)
     static int add(Pattern& pattern, const PatternHit& hit)
     {
-        if (hit.step < 0 || hit.step >= pattern.step_count() || hits_at(pattern, hit.step) >= MAX_HITS_PER_STEP)
+        if (hit.step < 0 || hit.step >= pattern.step_count() ||
+            hands_at(pattern, hit.step) + hands_of(hit.kind) > MAX_HITS_PER_STEP)
             return -1;
         pattern.hits.push_back(hit);
         return (int)pattern.hits.size() - 1;
@@ -103,12 +113,19 @@ public:
                 pattern.hits[(size_t)i].hand = hand;
     }
 
-    // a strike, a muted strike, or a finger laid (models/pattern.hpp)
+    // a strike, a muted strike, or a harmonic (models/pattern.hpp); a hit left as it was when its step has no hand
+    // free for it (a harmonic takes both)
     static void set_kind(Pattern& pattern, const std::vector<int>& indices, HitKind kind)
     {
         for (int i : indices)
             if (valid(pattern, i))
-                pattern.hits[(size_t)i].kind = kind;
+            {
+                PatternHit& hit = pattern.hits[(size_t)i];
+                const HitKind was = hit.kind;
+                hit.kind = kind;
+                if (!playable(pattern))
+                    hit.kind = was;
+            }
     }
 
     // the selected hits, their steps from the earliest one (a clipboard)

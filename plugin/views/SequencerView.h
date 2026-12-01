@@ -14,9 +14,9 @@
 // Drawing (Anthony, 26/11/2026, 01/12/2026): a click on a field puts a hit there, a drag up or down sets how loud; a
 // hit taken by its body moves the selection (onto a sweet spot it comes close to), by its rim a drag up or down makes
 // the selection louder or softer (the cursor tells which); each field shows its sweet spots 'D', 'O' and 'P' (named
-// by a tooltip); Alt + click lays a finger without striking; Ctrl + drag from elsewhere draws a selection rectangle, Ctrl + click on a hit adds it to the selection or takes it out; a double-click removes a hit;
+// by a tooltip); Ctrl + drag from elsewhere draws a selection rectangle, Ctrl + click on a hit adds it to the selection or takes it out; a double-click removes a hit;
 // a right click chooses the hand, and what the hit does: a strike, a muted strike (the finger stays: a bar across
-// it) or a finger laid without striking (a hollow ring; with a strike elsewhere on the field at the step, a harmonic). A second hit on a field at a step is a flam; a third hit at a step is refused (two
+// it) or a harmonic, both hands placed by themselves (marked 5 the fifth, 8 the octave; Anthony, 01/12/2026). A second hit on a field at a step is a flam; a third hit at a step is refused (two
 // hands). A hit drawn while the transport is still is heard. A click on the gutter of the bars' numbers selects the
 // bar whole, Ctrl + click adds another (or takes it out): Ctrl + C copies the bars as they lie, rests included;
 // Ctrl + V puts the clipboard in every bar selected; Ctrl + D puts the bars right after the last, then selects those,
@@ -110,7 +110,7 @@ private:
 	void commit(const std::function<void(grmh::Pattern&)>& change); // a change of its own, undoable
 	void hear(const grmh::PatternHit& hit);
 	void show_hand_menu();
-	void add_hit(grmh::RollPoint point, int step, int field, grmh::HitKind kind = grmh::HitKind::strike);
+	void add_hit(grmh::RollPoint point, int step, int field);
 	bool on_rim(int hit, grmh::RollPoint point) const; // the hit taken by its rim (how loud), not its body (where)
 	void drag_move(grmh::RollPoint point);
 

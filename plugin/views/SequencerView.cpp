@@ -374,11 +374,17 @@ void SequencerView::commit(const std::function<void(Pattern&)>& change)
 
 void SequencerView::hear(const PatternHit& hit)
 {
-	if (processor_.transport().shown_playing() || hit.field < 0 || hit.field >= (int)processor_.notes().size() ||
-		hit.kind == HitKind::rest)
+	if (processor_.transport().shown_playing() || hit.field < 0 || hit.field >= (int)processor_.notes().size())
 		return;
-	processor_.audition(processor_.notes()[(size_t)hit.field], PatternCompiler::hit_velocity(hit.size),
-		RollGeometry::field_place(hit.x, hit.y, hit.size));
+	// heard as the pattern plays it (a harmonic's finger laid, then its strike), from a field nothing lies on
+	Pattern alone;
+	PatternHit heard = hit;
+	heard.step = 0;
+	alone.hits = { heard };
+	const int note = processor_.notes()[(size_t)hit.field];
+	processor_.audition(note, 0, TouchKind::lift, {});
+	for (const ScheduledStrike& s : PatternCompiler::compile(alone, processor_.notes(), processor_.hands()))
+		processor_.audition(s.note, s.velocity, s.kind, s.point);
 }
 
 void SequencerView::select_bar(int bar, bool add)
@@ -497,7 +503,8 @@ void SequencerView::show_hand_menu()
 	menu.addSeparator();
 	menu.addItem(5, "Strike", true, chosen_hit.kind == HitKind::strike);
 	menu.addItem(6, "Muted (the finger stays)", true, chosen_hit.kind == HitKind::muted);
-	menu.addItem(7, "Finger laid (no strike)", true, chosen_hit.kind == HitKind::rest);
+	menu.addItem(7, "Harmonic: fifth (both hands)", true, chosen_hit.kind == HitKind::harmonic_fifth);
+	menu.addItem(8, "Harmonic: octave (both hands)", true, chosen_hit.kind == HitKind::harmonic_octave);
 	menu.addSeparator();
 	menu.addItem(4, "Delete");
 	juce::Component::SafePointer<SequencerView> self(this);
@@ -513,7 +520,10 @@ void SequencerView::show_hand_menu()
 			}
 			if (chosen >= 5)
 			{
-				const HitKind kind = chosen == 6 ? HitKind::muted : chosen == 7 ? HitKind::rest : HitKind::strike;
+				const HitKind kind = chosen == 6   ? HitKind::muted
+					: chosen == 7 ? HitKind::harmonic_fifth
+					: chosen == 8 ? HitKind::harmonic_octave
+					: HitKind::strike;
 				const std::vector<int> kind_hits = self->selection_;
 				self->commit([&](Pattern& p) { PatternEditor::set_kind(p, kind_hits, kind); });
 				return;
@@ -528,13 +538,12 @@ void SequencerView::show_hand_menu()
 
 // ------------------------------------------------------------------ gestures
 
-void SequencerView::add_hit(RollPoint point, int step, int field, HitKind kind)
+void SequencerView::add_hit(RollPoint point, int step, int field)
 {
 	PatternHit added;
 	added.step = step;
 	added.field = field;
 	added.size = HIT_SIZE_DEFAULT;
-	added.kind = kind;
 	const RollPoint place =
 		RollGeometry::snapped(geometry().place_on_field(step, column_of(field), point, added.size), added.size);
 	added.x = place.x;
@@ -547,8 +556,7 @@ void SequencerView::add_hit(RollPoint point, int step, int field, HitKind kind)
 	select_only(index);
 	anchor_ = index;
 	drag_base_ = p;
-	// a strike: a drag up or down sets how loud; a finger laid: a drag places it
-	drag_ = kind == HitKind::rest ? Drag::move : Drag::size;
+	drag_ = Drag::size; // a drag up or down sets how loud
 	hear(added);
 }
 
@@ -580,9 +588,9 @@ juce::String SequencerView::getTooltip()
 	if (near({}))
 		return "D: the fundamental's sweet spot";
 	if (near(o))
-		return "O: the octave rings louder here; a finger laid here damps it (Alt + click)";
+		return "O: the octave rings louder struck here";
 	if (near(p))
-		return "P: the fifth rings louder here; a finger laid here damps it (Alt + click)";
+		return "P: the fifth rings louder struck here";
 	return {};
 }
 
@@ -628,11 +636,6 @@ void SequencerView::mouseDown(const juce::MouseEvent& event)
 				select_only(hit);
 			drag_ = on_rim(hit, point) ? Drag::size : Drag::move; // its rim: how loud; its body: where
 		}
-		return;
-	}
-	if (event.mods.isAltDown() && on_field) // a finger laid, without a strike
-	{
-		add_hit(point, step, field, HitKind::rest);
 		return;
 	}
 	if (event.mods.isCommandDown())
@@ -903,15 +906,15 @@ void SequencerView::paint_hits(juce::Graphics& g, const RollGeometry& geo, StepR
 		}
 		const auto area = circle(centre, radius);
 		g.setColour(hand.brighter(0.5f * light));
-		if (hit.kind == HitKind::rest) // a finger laid, no strike: the hand's ring, hollow
-			g.drawEllipse(area.reduced(BORDERS.ring), BORDERS.ring);
-		else
-			g.fillEllipse(area);
+		g.fillEllipse(area);
+		g.setColour(colour(COLORS.window));
 		if (hit.kind == HitKind::muted) // the finger stays: a bar across, as a damper
-		{
-			g.setColour(colour(COLORS.window));
 			g.drawLine(area.getX() + 0.2f * area.getWidth(), area.getCentreY(), area.getRight() - 0.2f * area.getWidth(),
 				area.getCentreY(), BORDERS.ring);
+		else if (hit.kind != HitKind::strike) // a harmonic: the interval it brings out, 5 the fifth, 8 the octave
+		{
+			g.setFont(Typefaces::get().interface(area.getHeight() * HARMONIC_LABEL_SHARE, Typefaces::Weight::medium));
+			g.drawText(hit.kind == HitKind::harmonic_fifth ? "5" : "8", area, juce::Justification::centred, false);
 		}
 		const bool selected = is_selected((int)i);
 		g.setColour(selected ? colour(COLORS.text) : colour(right ? COLORS.right_hand_deep : COLORS.left_hand_deep));

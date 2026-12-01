@@ -33,8 +33,8 @@ grmh::Pattern demo_pattern()
               hit(12, 5, 0.9, 0.0, 0.0),  hit(12, 5, 0.3, 0.5, -0.4), // a flam
               hit(14, 8, 0.45, 0.2, 0.3), hit(15, 2, 0.2, -0.4, -0.2),
               hit(13, 6, 0.6, 0.0, 0.0, grmh::HitKind::muted), // the finger stays
-              hit(9, 4, 0.3, on_o.x, on_o.y, grmh::HitKind::rest), // a finger on 'O'...
-              hit(9, 4, 0.3, on_p.x, on_p.y)};                     // ...the other strikes 'P': a harmonic
+              hit(9, 4, 0.5, 0.0, 0.0, grmh::HitKind::harmonic_fifth),        // a harmonic, both hands
+              hit(5, 0, 0.45, on_o.x, on_o.y), hit(13, 0, 0.4, on_p.x, on_p.y)}; // ding struck on 'O', on 'P'
     return p;
 }
 

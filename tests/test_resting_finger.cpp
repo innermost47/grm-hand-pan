@@ -3,15 +3,20 @@
 //
 // Ticket 12, a finger laid on a field: the modal masses of the clamped shapes; a muted note dies fast; a finger on
 // 'O' while the other hand strikes 'P' leaves the fifth singing over the octave (a harmonic, [A15] p. 38); a finger
-// lifted leaves the field ringing as before; the roll's hits become lifts, fingers laid and strikes in that order, and
-// a pattern of strikes alone compiles as before.
+// lifted leaves the field ringing as before; the roll's hits become lifts, fingers laid and strikes in that order (a
+// harmonic one hit, its hands placed by the compiler, both hands taken), and a pattern of strikes alone compiles as
+// before.
 #include <cmath>
 #include <cstdio>
 
 #include "../constants/scales.hpp"
 #include "../core/engine.hpp"
 #include "../core/model.hpp"
+#include <string>
+#include <tuple>
+
 #include "../core/pattern_compiler.hpp"
+#include "../core/pattern_editor.hpp"
 #include "../core/roll_geometry.hpp"
 #include "support/test_report.hpp"
 
@@ -104,21 +109,33 @@ void check_compiler(test::TestReport& report)
                       m[2].kind == TouchKind::strike && m[2].velocity > 0,
                   "a muted hit: what lay is lifted, the finger laid, the strike falls under it");
 
-    Pattern harmonic;
-    PatternHit finger = hit, struck = hit;
-    finger.kind = HitKind::rest;
-    const RollPoint on_o = RollGeometry::room_place(FieldShapes::octave_antinode(), finger.size);
-    const RollPoint on_p = RollGeometry::room_place(FieldShapes::fifth_antinode(), struck.size);
-    finger.x = on_o.x;
-    struck.y = on_p.y;
-    struck.step = 0;
-    harmonic.hits = {struck, finger};
-    const auto h = PatternCompiler::compile(harmonic, notes, PlayerHands{});
+    // ticket 15: a harmonic is one hit, its two hands placed by the compiler wherever it is drawn (Anthony)
     const auto close = [](FieldPoint a, FieldPoint b) { return std::hypot(a.x - b.x, a.y - b.y) < 1e-12; };
-    report.expect(h.size() == 3 && h[0].kind == TouchKind::lift && h[1].kind == TouchKind::rest &&
-                      close(h[1].point, FieldShapes::octave_antinode()) && h[2].kind == TouchKind::strike &&
-                      close(h[2].point, FieldShapes::fifth_antinode()) && h[2].offset == 0.0,
-                  "a harmonic: the finger laid on 'O', the strike on 'P', on the beat (a finger laid is no grace)");
+    for (const auto& [kind, laid, struck, name] :
+         {std::tuple{HitKind::harmonic_fifth, FieldShapes::octave_antinode(), FieldShapes::fifth_antinode(),
+                     "the fifth: the finger laid on 'O', the strike on 'P'"},
+          std::tuple{HitKind::harmonic_octave, FieldShapes::fifth_antinode(), FieldShapes::octave_antinode(),
+                     "the octave: the finger laid on 'P', the strike on 'O'"}})
+    {
+        Pattern harmonic = plain;
+        harmonic.hits[0].kind = kind;
+        harmonic.hits[0].x = -0.7; // drawn anywhere: the place is the harmonic's own
+        const auto h = PatternCompiler::compile(harmonic, notes, PlayerHands{});
+        report.expect(h.size() == 3 && h[0].kind == TouchKind::lift && h[1].kind == TouchKind::rest &&
+                          close(h[1].point, laid) && h[2].kind == TouchKind::strike && close(h[2].point, struck) &&
+                          h[2].offset == 0.0 && h[2].velocity > 0,
+                      std::string("a harmonic, one hit: ") + name);
+    }
+    Pattern crowded = plain;
+    crowded.hits[0].kind = HitKind::harmonic_fifth;
+    PatternHit other = hit;
+    other.field = 2;
+    report.expect(PatternEditor::add(crowded, other) < 0 && PatternEditor::hands_at(crowded, 0) == 2,
+                  "a harmonic takes both hands: no other hit at its step");
+    Pattern two = plain;
+    PatternEditor::add(two, other);
+    PatternEditor::set_kind(two, {0}, HitKind::harmonic_octave);
+    report.expect(two.hits[0].kind == HitKind::strike, "a hit with a neighbour at its step cannot become a harmonic");
 }
 } // namespace
 

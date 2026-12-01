@@ -33,15 +33,20 @@ enum class Handedness
     left_handed
 };
 
-// what a hit drawn on the roll does: a strike; a strike whose finger stays on the field (a muted note); a finger laid
-// on the field without striking (with a strike elsewhere on it at the same step: a harmonic). A finger laid stays
-// until the next hit on its field
+// what a hit drawn on the roll does: a strike; a strike whose finger stays on the field (a muted note); a harmonic,
+// both hands on the field: a finger laid on one sweet spot while the other hand strikes another (the fifth: laid on
+// 'O', struck on 'P'; the octave: laid on 'P', struck on 'O'), placed by the compiler, wherever the hit is drawn
+// (Anthony, 01/12/2026). A finger laid stays until the next hit on its field
 enum class HitKind
 {
     strike,
     muted,
-    rest
+    harmonic_fifth,
+    harmonic_octave
 };
+
+// the hands a hit takes at its step: a harmonic both
+inline int hands_of(HitKind kind) { return kind == HitKind::harmonic_fifth || kind == HitKind::harmonic_octave ? 2 : 1; }
 
 struct TimeSignature
 {

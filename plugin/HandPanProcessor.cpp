@@ -199,21 +199,17 @@ void HandPanProcessor::read_pattern_keys(const juce::MidiBuffer& midi)
 	}
 }
 
-void HandPanProcessor::audition(int note, int velocity, FieldPoint point)
+void HandPanProcessor::audition(int note, int velocity, TouchKind kind, FieldPoint point)
 {
 	const auto scope = auditions_.write(1);
 	if (scope.blockSize1 > 0)
-		audition_strikes_[(size_t)scope.startIndex1] = { 0, note, velocity, point };
+		audition_strikes_[(size_t)scope.startIndex1] = { 0, note, velocity, point, kind };
 }
 
 void HandPanProcessor::play_auditions()
 {
 	const auto scope = auditions_.read(auditions_.getNumReady());
-	const auto play = [this](const BlockStrike& s)
-		{
-			engine_.play(s.note, 0, TouchKind::lift, s.point); // a hit heard on its own: nothing lies on its field
-			engine_.play(s.note, s.velocity, s.kind, s.point);
-		};
+	const auto play = [this](const BlockStrike& s) { engine_.play(s.note, s.velocity, s.kind, s.point); };
 	for (int i = 0; i < scope.blockSize1; ++i)
 		play(audition_strikes_[(size_t)(scope.startIndex1 + i)]);
 	for (int i = 0; i < scope.blockSize2; ++i)

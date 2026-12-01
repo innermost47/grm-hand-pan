@@ -72,6 +72,8 @@ constexpr double HIT_RADIUS_MAX = 0.8;
 // circle, its rim (a drag up or down sets how loud) (Anthony, 01/12/2026)
 constexpr double ROLL_HIT_BODY_SHARE = 0.6;
 constexpr double ROLL_HIT_RIM_MARGIN = 4.0; // px
+// a harmonic's figure (5 or 8) fills this share of its circle's height
+constexpr float HARMONIC_LABEL_SHARE = 0.7f;
 // a hit put this close to a sweet spot ('D', 'O', 'P'; of the field's radius) lands on it
 constexpr double ROLL_SNAP_DISTANCE = 0.08;
 // the sweet spots drawn in a field: a dash this long (of the field's radius), on circles at least this big

@@ -59,12 +59,13 @@ then plays. A loader under its name turns while the instrument is being solved.
   rectangle, Ctrl + click adds a strike to the selection; a double-click removes one; a right click chooses its hand.
   Two strikes on one field at one step are a **flam**; a third strike at a step is refused: a player has two hands.
   The usual shortcuts work: Ctrl + A, C, X, V, D (clone), Z, Shift + Z or Y, Delete, Escape.
-- **Where you strike counts**: the middle of a field (its dome's apex) is the sweet spot of the fundamental; towards
-  its left and right the octave rings louder, towards its top and bottom the fifth.
+- **Where you strike counts**: each field shows its sweet spots, faintly: the middle (its dome's apex) for the
+  fundamental, the marks on its left and right where the octave rings louder, above and below where the fifth does.
+  A strike taken by its body moves (and lands on a sweet spot it comes close to); taken by its rim, it gets louder or
+  softer.
 - **Playing gestures** (right click): a **muted** strike leaves the finger on the field (a bar across the strike); a
-  **finger laid** without striking (a hollow ring) damps the field where it lies. A finger laid on one side while the
-  other hand strikes the top is a **harmonic**: the octave is damped, the fifth sings. A finger stays until its field
-  is touched again.
+  **harmonic** takes both hands, one finger laid where it damps, the other striking where it rings, placed by
+  themselves: **5** brings out the fifth, **8** the octave. A finger stays until its field is touched again.
 - **Bars**: click a bar's number to select it whole (Ctrl + click for more), then copy it, paste it into every bar
   selected, or clone it bar after bar (Ctrl + D again and again). The wheel and the touchpad move a bar at a time.
 - **Two hands**: each strike is played by the hand of its side, the fields in the middle in turn, pink for the right
@@ -250,7 +251,7 @@ error before it was kept.
 | `finger_click`       | the contact pulse, Newton over a baffle, the click left to the modes below them, louder is brighter                                               |
 | `pulp_impact`        | the finger's impact in time: the strike's momentum, a faster finger harder, shorter and brighter                                                  |
 | `strike_placement`   | the modes' shapes, the octave and the fifth louder on their antinodes, the place drawn reaching the engine                                        |
-| `resting_finger`     | the modal masses, a muted note, a harmonic, a finger lifted, the gestures compiled in order                                                       |
+| `resting_finger`     | the modal masses, a muted note, a harmonic (one hit, both hands), a finger lifted, the gestures compiled in order                                 |
 | `wheel_gestures`     | a touchpad's swipe a bar, however hard, swipes in a row each taken                                                                                |
 | `field_layout`       | where the fields sit and sound, constant-power stereo gains                                                                                       |
 | `pattern_sequencer`  | the grid, a circle as a velocity, the two hands, the weak hand, flams, the loop whatever the host's blocks                                        |
