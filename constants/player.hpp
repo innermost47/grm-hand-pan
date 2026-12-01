@@ -56,4 +56,9 @@ constexpr double TAP_VELOCITY_REFERENCE_SPREAD = 0.09; // relative, 0.04 / 0.45
 // ---- the fingertip forces over which [HH97] measured the finger
 constexpr double FINGERTIP_FORCE_MIN = 2.0;  // N
 constexpr double FINGERTIP_FORCE_MAX = 20.0; // N
+
+// ---- a finger laid on a field to damp it (a muted note, a harmonic) presses lightly: the lightest force [HH97]
+// measured. Its pulp is then as stiff as b F [D16], and dissipates PULP_ENERGY_DISSIPATED of the energy it stores in
+// each cycle [J03] (a tap's figure, taken for the field's cycles)
+constexpr double FINGER_REST_FORCE = FINGERTIP_FORCE_MIN; // N
 } // namespace grmh

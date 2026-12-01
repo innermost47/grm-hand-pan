@@ -132,6 +132,7 @@ private:
 	grmh::Transport transport_;
 	std::atomic<double> shown_tempo_{ 0.0 };
 	double sample_rate_ = 0.0;
+	bool was_playing_ = false; // audio thread: the song played in the last block
 	juce::SmoothedValue<float> gain_{ 1.0f }; // the volume, gliding
 
 	// the notes heard from the interface: a lock-free queue to the audio thread

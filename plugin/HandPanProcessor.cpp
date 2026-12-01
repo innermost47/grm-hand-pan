@@ -209,7 +209,11 @@ void HandPanProcessor::audition(int note, int velocity, FieldPoint point)
 void HandPanProcessor::play_auditions()
 {
 	const auto scope = auditions_.read(auditions_.getNumReady());
-	const auto play = [this](const BlockStrike& s) { engine_.play(s.note, s.velocity, s.kind, s.point); };
+	const auto play = [this](const BlockStrike& s)
+		{
+			engine_.play(s.note, 0, TouchKind::lift, s.point); // a hit heard on its own: nothing lies on its field
+			engine_.play(s.note, s.velocity, s.kind, s.point);
+		};
 	for (int i = 0; i < scope.blockSize1; ++i)
 		play(audition_strikes_[(size_t)(scope.startIndex1 + i)]);
 	for (int i = 0; i < scope.blockSize2; ++i)
@@ -285,6 +289,9 @@ void HandPanProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
 	const double own_tempo = parameters_.getRawParameterValue(plugin::PARAM_TEMPO)->load();
 	const ClockBlock clock = transport_.advance(host_position(), own_tempo, sample_rate_, samples);
 	shown_tempo_.store(clock.tempo);
+	if (was_playing_ && !clock.playing)
+		engine_.lift_all(); // stopped: the hands leave the instrument, what rang rings on
+	was_playing_ = clock.playing;
 	const bool song = song_mode(), keys_play_patterns = patterns_mode() && !song;
 	if (keys_play_patterns)
 		read_pattern_keys(midi);

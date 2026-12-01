@@ -13,7 +13,7 @@ grmh::Pattern demo_pattern()
 {
     grmh::Pattern p;
     p.bars = 2;
-    const auto hit = [](int step, int field, double size, double x, double y)
+    const auto hit = [](int step, int field, double size, double x, double y, grmh::HitKind kind = grmh::HitKind::strike)
     {
         grmh::PatternHit h;
         h.step = step;
@@ -21,6 +21,7 @@ grmh::Pattern demo_pattern()
         h.size = size;
         h.x = x;
         h.y = y;
+        h.kind = kind;
         return h;
     };
     // fields: 0 D3 (ding), 1 A3, 2 Bb3, 3 C4, 4 D4, 5 E4, 6 F4, 7 G4, 8 A4
@@ -28,7 +29,10 @@ grmh::Pattern demo_pattern()
               hit(4, 1, 0.6, 0.3, 0.1),   hit(6, 5, 0.5, 0.0, 0.3),  hit(7, 0, 0.15, -0.5, 0.5),
               hit(8, 0, 0.8, 0.1, -0.1),  hit(10, 3, 0.5, 0.2, 0.2), hit(11, 7, 0.35, -0.2, 0.0),
               hit(12, 5, 0.9, 0.0, 0.0),  hit(12, 5, 0.3, 0.5, -0.4), // a flam
-              hit(14, 8, 0.45, 0.2, 0.3), hit(15, 2, 0.2, -0.4, -0.2)};
+              hit(14, 8, 0.45, 0.2, 0.3), hit(15, 2, 0.2, -0.4, -0.2),
+              hit(13, 6, 0.6, 0.0, 0.0, grmh::HitKind::muted), // the finger stays
+              hit(9, 4, 0.5, 0.45, 0.0, grmh::HitKind::rest),  // a finger on 'O'...
+              hit(9, 4, 0.7, 0.0, 0.45)};                       // ...the other strikes 'P': a harmonic
     return p;
 }
 

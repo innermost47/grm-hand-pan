@@ -8,9 +8,11 @@
 // nothing.
 #pragma once
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 
+#include "../constants/core.hpp"
 #include "../models/core.hpp"
 #include "../models/touch.hpp"
 
@@ -39,6 +41,39 @@ public:
         default:
             return 2.0 * point.x * point.y * clamp / TWO_DIAMETERS_PEAK;
         }
+    }
+
+    // the share of the field's mass a mode moves as a whole: the mean of its shape squared over the field (its modal
+    // mass over the plate's mass, the shape 1 at its antinode)
+    static double mass_share(size_t mode)
+    {
+        constexpr int rings = 400, sectors = 256;
+        double sum = 0.0, area = 0.0;
+        for (int i = 0; i < rings; ++i)
+        {
+            const double r = (i + 0.5) / rings;
+            for (int j = 0; j < sectors; ++j)
+            {
+                const double theta = 2.0 * PI * (j + 0.5) / sectors;
+                const double s = of_mode(mode, {r * std::cos(theta), r * std::sin(theta)});
+                sum += s * s * r;
+                area += r;
+            }
+        }
+        return sum / area;
+    }
+
+    // every mode's share, computed once
+    static const std::array<double, FIELD_MODES>& mass_shares()
+    {
+        static const std::array<double, FIELD_MODES> shares = []
+        {
+            std::array<double, FIELD_MODES> s{};
+            for (size_t m = 0; m < s.size(); ++m)
+                s[m] = mass_share(m);
+            return s;
+        }();
+        return shares;
     }
 
     // where the octave's antinode lies on the long axis ('O'), the compound fifth's on the short one ('P')

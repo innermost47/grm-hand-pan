@@ -103,6 +103,14 @@ public:
                 pattern.hits[(size_t)i].hand = hand;
     }
 
+    // a strike, a muted strike, or a finger laid (models/pattern.hpp)
+    static void set_kind(Pattern& pattern, const std::vector<int>& indices, HitKind kind)
+    {
+        for (int i : indices)
+            if (valid(pattern, i))
+                pattern.hits[(size_t)i].kind = kind;
+    }
+
     // the selected hits, their steps from the earliest one (a clipboard)
     static std::vector<PatternHit> copy(const Pattern& pattern, const std::vector<int>& indices)
     {

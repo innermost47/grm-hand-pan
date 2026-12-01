@@ -63,6 +63,8 @@ struct FieldSound
     std::array<ModeSound, FIELD_MODES> modes{};
     BiquadCoefficients click_residual; // a high-pass at the field's highest mode: the finger's click above the modes
     int click_tail = 0;                // samples the residual rings once the finger has left
+    // 1/s: how much faster each mode decays with a finger laid on its antinode (core/resting_finger.hpp)
+    std::array<double, FIELD_MODES> rest_decay{};
     double left_gain = 1.0, right_gain = 1.0; // where the field sounds between the channels (core/layout.hpp)
 };
 

@@ -39,7 +39,8 @@ juce::ValueTree SessionState::write_slot(SlotId id, const PatternSlot& slot)
             .setProperty(state::X, exact(h.x), nullptr)
             .setProperty(state::Y, exact(h.y), nullptr)
             .setProperty(state::SIZE, exact(h.size), nullptr)
-            .setProperty(state::HAND, (int)h.hand, nullptr);
+            .setProperty(state::HAND, (int)h.hand, nullptr)
+            .setProperty(state::KIND, (int)h.kind, nullptr);
         tree.appendChild(hit, nullptr);
     }
     return tree;
@@ -65,6 +66,7 @@ PatternSlot SessionState::read_slot(const juce::ValueTree& tree)
         h.y = exact(hit.getProperty(state::Y), h.y);
         h.size = exact(hit.getProperty(state::SIZE), h.size);
         h.hand = (HandChoice)juce::jlimit(0, 2, (int)hit.getProperty(state::HAND));
+        h.kind = (HitKind)juce::jlimit(0, 2, (int)hit.getProperty(state::KIND, 0)); // older sessions: strikes
         p.hits.push_back(h);
     }
     return slot;

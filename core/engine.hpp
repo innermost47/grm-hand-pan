@@ -10,6 +10,7 @@
 #include "../models/sound.hpp"
 #include "cavity_resonator.hpp"
 #include "finger_contact.hpp"
+#include "resting_finger.hpp"
 #include "voice.hpp"
 
 namespace grmh
@@ -45,11 +46,25 @@ public:
                             struck.click_tail, struck.left_gain, struck.right_gain);
     }
 
-    // what a finger does to the field tuned to `note`: a strike (at a MIDI velocity), and later a finger laid or lifted
+    // what a finger does to the field tuned to `note`: strikes it (at a MIDI velocity), lays itself at `point` and
+    // damps it until lifted (core/resting_finger.hpp), or lifts what lay there
     void play(int note, int midi_velocity, TouchKind kind, FieldPoint point)
     {
         if (kind == TouchKind::strike)
+        {
             strike(note, midi_velocity, point);
+            return;
+        }
+        if (sound_ == nullptr)
+            return;
+        const int field = sound_->field_of(note);
+        if (field < 0)
+            return;
+        FieldVoice& voice = voices_[(size_t)field];
+        if (kind == TouchKind::rest)
+            voice.rest(RestingFinger::keep_per_sample(sound_->fields[(size_t)field], point, sound_->sample_rate));
+        else
+            voice.lift();
     }
 
     // the pressure at the listener, in full scale, for `count` samples: the modes' p = rho / (4 pi r) dU/dt, dU/dt the
@@ -73,6 +88,13 @@ public:
 
     // a mode's amplitude (m/s), for views and tests
     double amplitude(int field, int mode) const { return voices_[(size_t)field].amplitude((size_t)mode); }
+
+    // every finger laid is lifted (the song stopped: the hands leave the instrument)
+    void lift_all()
+    {
+        for (auto& voice : voices_)
+            voice.lift();
+    }
 
     void silence()
     {

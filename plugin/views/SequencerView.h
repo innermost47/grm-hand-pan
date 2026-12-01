@@ -13,7 +13,8 @@
 // Drawing (Anthony, 26/11/2026): a click on a field puts a hit there, a drag up or down sets how loud; a drag on a hit
 // makes the selection louder or softer; Ctrl + drag from a hit moves the selection, Ctrl + drag from elsewhere draws a
 // selection rectangle, Ctrl + click on a hit adds it to the selection or takes it out; a double-click removes a hit;
-// a right click chooses the hand. A second hit on a field at a step is a flam; a third hit at a step is refused (two
+// a right click chooses the hand, and what the hit does: a strike, a muted strike (the finger stays: a bar across
+// it) or a finger laid without striking (a hollow ring; with a strike elsewhere on the field at the step, a harmonic). A second hit on a field at a step is a flam; a third hit at a step is refused (two
 // hands). A hit drawn while the transport is still is heard. A click on the gutter of the bars' numbers selects the
 // bar whole, Ctrl + click adds another (or takes it out): Ctrl + C copies the bars as they lie, rests included;
 // Ctrl + V puts the clipboard in every bar selected; Ctrl + D puts the bars right after the last, then selects those,

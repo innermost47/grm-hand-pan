@@ -33,6 +33,16 @@ enum class Handedness
     left_handed
 };
 
+// what a hit drawn on the roll does: a strike; a strike whose finger stays on the field (a muted note); a finger laid
+// on the field without striking (with a strike elsewhere on it at the same step: a harmonic). A finger laid stays
+// until the next hit on its field
+enum class HitKind
+{
+    strike,
+    muted,
+    rest
+};
+
 struct TimeSignature
 {
     int numerator = TIME_SIGNATURE_NUMERATOR_DEFAULT;
@@ -50,10 +60,12 @@ struct PatternHit
                              // (models/touch.hpp); the octave rings louder towards 'O', the fifth towards 'P'
     double size = HIT_SIZE_DEFAULT; // 0..1, the circle drawn: the bigger, the louder
     HandChoice hand = HandChoice::automatic;
+    HitKind kind = HitKind::strike;
 
     bool operator==(const PatternHit& o) const
     {
-        return step == o.step && field == o.field && x == o.x && y == o.y && size == o.size && hand == o.hand;
+        return step == o.step && field == o.field && x == o.x && y == o.y && size == o.size && hand == o.hand &&
+               kind == o.kind;
     }
 };
 

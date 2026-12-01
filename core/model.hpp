@@ -20,6 +20,7 @@
 #include "layout.hpp"
 #include "mistuning.hpp"
 #include "radiation.hpp"
+#include "resting_finger.hpp"
 #include "strike_table.hpp"
 
 namespace grmh
@@ -114,6 +115,9 @@ private:
             mode.rotation_im = decay * std::sin(angle);
             mode.radiating_area = sound.area * radiation_factor(field.modes[m].multipole_order,
                                                                 mode.angular_frequency / speed_of_sound, radius);
+            sound.rest_decay[m] =
+                RestingFinger::antinode_decay(mode.angular_frequency, mass, FieldShapes::mass_shares()[m],
+                                              strikes[(size_t)MIDI_VELOCITY_REFERENCE].pulp_hardening.value);
             for (int velocity = 1; velocity < MIDI_VELOCITIES; ++velocity)
             {
                 const Strike& strike = strikes[(size_t)velocity];

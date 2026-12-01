@@ -357,7 +357,8 @@ void SequencerView::commit(const std::function<void(Pattern&)>& change)
 
 void SequencerView::hear(const PatternHit& hit)
 {
-	if (processor_.transport().shown_playing() || hit.field < 0 || hit.field >= (int)processor_.notes().size())
+	if (processor_.transport().shown_playing() || hit.field < 0 || hit.field >= (int)processor_.notes().size() ||
+		hit.kind == HitKind::rest)
 		return;
 	processor_.audition(processor_.notes()[(size_t)hit.field], PatternCompiler::hit_velocity(hit.size), { hit.x, hit.y });
 }
@@ -470,10 +471,15 @@ void SequencerView::redo()
 void SequencerView::show_hand_menu()
 {
 	juce::PopupMenu menu;
-	const HandChoice current = processor_.pattern().hits[(size_t)selection_.front()].hand;
+	const PatternHit& chosen_hit = processor_.pattern().hits[(size_t)selection_.front()];
+	const HandChoice current = chosen_hit.hand;
 	menu.addItem(1, "Hand: automatic", true, current == HandChoice::automatic);
 	menu.addItem(2, "Left hand", true, current == HandChoice::left);
 	menu.addItem(3, "Right hand", true, current == HandChoice::right);
+	menu.addSeparator();
+	menu.addItem(5, "Strike", true, chosen_hit.kind == HitKind::strike);
+	menu.addItem(6, "Muted (the finger stays)", true, chosen_hit.kind == HitKind::muted);
+	menu.addItem(7, "Finger laid (no strike)", true, chosen_hit.kind == HitKind::rest);
 	menu.addSeparator();
 	menu.addItem(4, "Delete");
 	juce::Component::SafePointer<SequencerView> self(this);
@@ -485,6 +491,13 @@ void SequencerView::show_hand_menu()
 			if (chosen == 4)
 			{
 				self->remove_selection();
+				return;
+			}
+			if (chosen >= 5)
+			{
+				const HitKind kind = chosen == 6 ? HitKind::muted : chosen == 7 ? HitKind::rest : HitKind::strike;
+				const std::vector<int> kind_hits = self->selection_;
+				self->commit([&](Pattern& p) { PatternEditor::set_kind(p, kind_hits, kind); });
 				return;
 			}
 			const HandChoice hand = chosen == 2 ? HandChoice::left
@@ -809,7 +822,16 @@ void SequencerView::paint_hits(juce::Graphics& g, const RollGeometry& geo, StepR
 		}
 		const auto area = circle(centre, radius);
 		g.setColour(hand.brighter(0.5f * light));
-		g.fillEllipse(area);
+		if (hit.kind == HitKind::rest) // a finger laid, no strike: the hand's ring, hollow
+			g.drawEllipse(area.reduced(BORDERS.ring), BORDERS.ring);
+		else
+			g.fillEllipse(area);
+		if (hit.kind == HitKind::muted) // the finger stays: a bar across, as a damper
+		{
+			g.setColour(colour(COLORS.window));
+			g.drawLine(area.getX() + 0.2f * area.getWidth(), area.getCentreY(), area.getRight() - 0.2f * area.getWidth(),
+				area.getCentreY(), BORDERS.ring);
+		}
 		const bool selected = is_selected((int)i);
 		g.setColour(selected ? colour(COLORS.text) : colour(right ? COLORS.right_hand_deep : COLORS.left_hand_deep));
 		g.drawEllipse(area, selected ? BORDERS.ring : BORDERS.hairline);

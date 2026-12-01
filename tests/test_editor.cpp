@@ -219,6 +219,7 @@ void check_patterns(test::TestReport& report, HandPanProcessor& processor, HandP
     }
     PatternSlot named = processor.library().slot({1, 4});
     named.name = "Groove";
+    named.pattern.hits[0].kind = HitKind::muted; // ticket 12: what a hit does is saved too
     processor.set_slot({1, 4}, named);
 
     juce::MemoryBlock saved;

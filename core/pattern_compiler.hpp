@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Anthony Charretier
 //
 // A pattern as it is played, solved off the audio thread: each hit on its beat, struck by its hand, at the velocity
-// of its circle and of that hand; the hits that share a field and a step are a flam, the loudest on the beat, each
-// softer one a FLAM_GAP before the next.
+// of its circle and of that hand, where it was drawn; the strikes that share a field and a step are a flam, the
+// loudest on the beat, each softer one a FLAM_GAP before the next. A muted hit strikes and leaves its finger on the
+// field, a resting hit only lays it there: it stays until the field is touched again (lifted first, even by itself
+// on the next loop).
 #pragma once
 
 #include <algorithm>
@@ -59,27 +61,60 @@ public:
                              return hits[a].size > hits[b].size; // the loudest first: on the beat
                          });
 
-        std::vector<ScheduledStrike> strikes;
-        strikes.reserve(order.size());
+        // each hit's place in its flam: the strikes before it on the same field and step (a finger laid is no grace)
+        std::vector<int> grace(hits.size(), 0);
         for (size_t k = 0; k < order.size(); ++k)
+            for (size_t j = k; j-- > 0 && same_place(hits[order[j]], hits[order[k]]);)
+                grace[order[k]] += hits[order[j]].kind != HitKind::rest ? 1 : 0;
+
+        // a field touched at a step: what lay on it is lifted first (at the earliest grace; only on the fields where
+        // a finger may lie), then the fingers that stay are laid, then the strikes fall
+        std::vector<bool> may_rest(notes.size(), false);
+        for (size_t i : order)
+            may_rest[(size_t)hits[i].field] = may_rest[(size_t)hits[i].field] || hits[i].kind != HitKind::strike;
+        std::vector<ScheduledStrike> strikes;
+        strikes.reserve(3 * order.size());
+        for (size_t first = 0; first < order.size();)
         {
-            const PatternHit& hit = hits[order[k]];
-            int grace = 0; // hits before this one on the same field and step
-            while (grace < (int)k && same_place(hits[order[k - 1 - (size_t)grace]], hit))
-                ++grace;
-            ScheduledStrike s;
-            s.beat = hit.step * pattern.step_beats();
-            s.offset = -grace * FLAM_GAP;
-            s.note = notes[(size_t)hit.field];
-            s.hand = hands[order[k]];
-            s.velocity = hand_velocity(hit_velocity(hit.size), s.hand, player);
-            s.point = {hit.x, hit.y};
-            strikes.push_back(s);
+            size_t end = first;
+            int earliest = 0;
+            while (end < order.size() && same_place(hits[order[end]], hits[order[first]]))
+                earliest = std::max(earliest, grace[order[end++]]);
+            const PatternHit& lead = hits[order[first]];
+            if (may_rest[(size_t)lead.field])
+                strikes.push_back(
+                    touch(lead, pattern, notes, hands[order[first]], -earliest * FLAM_GAP, TouchKind::lift));
+            for (size_t k = first; k < end; ++k)
+                if (hits[order[k]].kind != HitKind::strike)
+                    strikes.push_back(touch(hits[order[k]], pattern, notes, hands[order[k]],
+                                            -grace[order[k]] * FLAM_GAP, TouchKind::rest));
+            for (size_t k = first; k < end; ++k)
+                if (hits[order[k]].kind != HitKind::rest)
+                {
+                    ScheduledStrike s = touch(hits[order[k]], pattern, notes, hands[order[k]],
+                                              -grace[order[k]] * FLAM_GAP, TouchKind::strike);
+                    s.velocity = hand_velocity(hit_velocity(hits[order[k]].size), s.hand, player);
+                    strikes.push_back(s);
+                }
+            first = end;
         }
         return strikes;
     }
 
 private:
     static bool same_place(const PatternHit& a, const PatternHit& b) { return a.step == b.step && a.field == b.field; }
+
+    static ScheduledStrike touch(const PatternHit& hit, const Pattern& pattern, const std::vector<int>& notes, Hand hand,
+                                 double offset, TouchKind kind)
+    {
+        ScheduledStrike s;
+        s.beat = hit.step * pattern.step_beats();
+        s.offset = offset;
+        s.note = notes[(size_t)hit.field];
+        s.hand = hand;
+        s.point = {hit.x, hit.y};
+        s.kind = kind;
+        return s;
+    }
 };
 } // namespace grmh

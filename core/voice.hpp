@@ -47,8 +47,8 @@ public:
         for (size_t m = 0; m < re_.size(); ++m)
         {
             const ModeSound& mode = sound_->modes[m];
-            const double re = re_[m] * mode.rotation_re - im_[m] * mode.rotation_im;
-            im_[m] = re_[m] * mode.rotation_im + im_[m] * mode.rotation_re;
+            const double re = (re_[m] * mode.rotation_re - im_[m] * mode.rotation_im) * keep_[m];
+            im_[m] = (re_[m] * mode.rotation_im + im_[m] * mode.rotation_re) * keep_[m];
             re_[m] = re;
             acceleration -= mode.radiating_area * (mode.angular_frequency * im_[m] + mode.decay_rate * re_[m]);
         } // Re((i w - a) z), times the air the mode moves
@@ -61,7 +61,12 @@ public:
     {
         re_.fill(0.0);
         im_.fill(0.0);
+        lift();
     }
+
+    // a finger laid on the field: what is left of each mode after a sample (core/resting_finger.hpp), until lifted
+    void rest(const std::array<double, FIELD_MODES>& keep) { keep_ = keep; }
+    void lift() { keep_.fill(1.0); }
 
     // a mode's amplitude (m/s): the modulus of its complex velocity
     double amplitude(size_t mode) const { return std::hypot(re_[mode], im_[mode]); }
@@ -80,5 +85,6 @@ public:
 private:
     const FieldSound* sound_ = nullptr;
     std::array<double, FIELD_MODES> re_{}, im_{};
+    std::array<double, FIELD_MODES> keep_ = [] { std::array<double, FIELD_MODES> k{}; k.fill(1.0); return k; }();
 };
 } // namespace grmh
