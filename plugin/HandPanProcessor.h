@@ -76,8 +76,8 @@ public:
 	void set_hands(const grmh::PlayerHands& hands);
 	// the instrument's notes, the ding first
 	const std::vector<int>& notes() const { return notes_; }
-	// message thread: a note heard now (a hit just drawn), struck at the next block's start
-	void audition(int note, int velocity);
+	// message thread: a note heard now (a hit just drawn, where it was drawn), struck at the next block's start
+	void audition(int note, int velocity, grmh::FieldPoint point = {});
 	// the pattern a MIDI key plays (bank * PATTERNS_PER_BANK + slot), -1: none (for the views)
 	int shown_pattern() const { return shown_pattern_.load(); }
 

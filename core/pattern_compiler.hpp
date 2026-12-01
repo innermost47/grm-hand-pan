@@ -73,6 +73,7 @@ public:
             s.note = notes[(size_t)hit.field];
             s.hand = hands[order[k]];
             s.velocity = hand_velocity(hit_velocity(hit.size), s.hand, player);
+            s.point = {hit.x, hit.y};
             strikes.push_back(s);
         }
         return strikes;

@@ -35,7 +35,8 @@ public:
                                      return;
                                  const double song_beat = beat + origin;
                                  const int at = (int)std::floor((song_beat - block.start_beat) / block.beats_per_sample);
-                                 strikes_[(size_t)count_++] = {std::clamp(at, 0, samples - 1), s.note, s.velocity};
+                                 strikes_[(size_t)count_++] = {std::clamp(at, 0, samples - 1), s.note, s.velocity,
+                                                               s.point, s.kind};
                              });
     }
 

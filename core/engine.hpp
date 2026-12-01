@@ -28,18 +28,26 @@ public:
         cavity_.set(sound_->cavity.frequency, sound_->cavity.quality_factor, sound_->sample_rate);
     }
 
-    // a finger strikes the field tuned to `note`, at a MIDI velocity; a note no field is tuned to is silent
-    void strike(int note, int midi_velocity)
+    // a finger strikes the field tuned to `note`, at a MIDI velocity, at a place of it ('D' by default); a note no
+    // field is tuned to is silent
+    void strike(int note, int midi_velocity, FieldPoint point = {})
     {
         if (sound_ == nullptr)
             return;
         const int field = sound_->field_of(note);
         if (field < 0 || midi_velocity <= 0 || midi_velocity >= MIDI_VELOCITIES)
             return;
-        voices_[(size_t)field].strike(midi_velocity);
+        voices_[(size_t)field].strike(midi_velocity, point);
         const FieldSound& struck = sound_->fields[(size_t)field];
         contacts_.press(sound_->contact.length[(size_t)midi_velocity], sound_->contact.peak_force[(size_t)midi_velocity],
                         &struck.click_residual, struck.click_tail, struck.left_gain, struck.right_gain);
+    }
+
+    // what a finger does to the field tuned to `note`: a strike (at a MIDI velocity), and later a finger laid or lifted
+    void play(int note, int midi_velocity, TouchKind kind, FieldPoint point)
+    {
+        if (kind == TouchKind::strike)
+            strike(note, midi_velocity, point);
     }
 
     // the pressure at the listener, in full scale, for `count` samples: the modes' p = rho / (4 pi r) dU/dt, dU/dt the

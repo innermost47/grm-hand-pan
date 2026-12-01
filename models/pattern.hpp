@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "../constants/sequencer.hpp"
+#include "touch.hpp"
 
 namespace grmh
 {
@@ -45,8 +46,8 @@ struct PatternHit
 {
     int step = 0;  // from the start of the pattern
     int field = 0; // index in the instrument's notes, the ding first (a change of scale keeps the hits on their fields)
-    double x = 0.0, y = 0.0; // where on the field, in its radius (-1..1): the place the player drew (the engine strikes
-                             // every field at the same place until the strike points "O" and "P" are modelled)
+    double x = 0.0, y = 0.0; // where on the field, in its radius (-1..1): x along its long axis, y along its short one
+                             // (models/touch.hpp); the octave rings louder towards 'O', the fifth towards 'P'
     double size = HIT_SIZE_DEFAULT; // 0..1, the circle drawn: the bigger, the louder
     HandChoice hand = HandChoice::automatic;
 
@@ -90,5 +91,7 @@ struct ScheduledStrike
     int note = 0;        // MIDI
     int velocity = 0;    // MIDI, 1-127
     Hand hand = Hand::right;
+    FieldPoint point;    // where the finger meets the field
+    TouchKind kind = TouchKind::strike;
 };
 } // namespace grmh

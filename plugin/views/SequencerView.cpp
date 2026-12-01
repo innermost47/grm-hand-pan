@@ -359,7 +359,7 @@ void SequencerView::hear(const PatternHit& hit)
 {
 	if (processor_.transport().shown_playing() || hit.field < 0 || hit.field >= (int)processor_.notes().size())
 		return;
-	processor_.audition(processor_.notes()[(size_t)hit.field], PatternCompiler::hit_velocity(hit.size));
+	processor_.audition(processor_.notes()[(size_t)hit.field], PatternCompiler::hit_velocity(hit.size), { hit.x, hit.y });
 }
 
 void SequencerView::select_bar(int bar, bool add)

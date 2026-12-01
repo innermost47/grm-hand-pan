@@ -60,8 +60,10 @@ public:
             lead = std::max(lead, -(s.beat + s.offset * tempo / 60.0));
         const double end = loop_ ? loops * length_ - lead : length_; // played once: to its end
         strikes_in(-lead, end, tempo, [&](double beat, const ScheduledStrike& s)
-                   { timed.push_back({(beat + lead) * 60.0 / tempo, s.note, s.velocity}); });
-        std::sort(timed.begin(), timed.end(), [](const TimedStrike& a, const TimedStrike& b) { return a.time < b.time; });
+                   { timed.push_back({(beat + lead) * 60.0 / tempo, s.note, s.velocity, s.point, s.kind}); });
+        // stable: touches at one time keep the pattern's order (a finger lifted before the strike that follows it)
+        std::stable_sort(timed.begin(), timed.end(),
+                         [](const TimedStrike& a, const TimedStrike& b) { return a.time < b.time; });
         return timed;
     }
 

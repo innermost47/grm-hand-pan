@@ -10,6 +10,8 @@
 #include <cmath>
 
 #include "../models/sound.hpp"
+#include "../models/touch.hpp"
+#include "strike_placement.hpp"
 
 namespace grmh
 {
@@ -26,13 +28,13 @@ public:
     // reads `sound` from now on; the modes keep ringing through a new model
     void set_sound(const FieldSound* sound) { sound_ = sound; }
 
-    // a strike at a MIDI velocity (1-127)
-    void strike(int midi_velocity)
+    // a strike at a MIDI velocity (1-127), at a place of the field ('D' by default)
+    void strike(int midi_velocity, FieldPoint point = {})
     {
         if (sound_ == nullptr || midi_velocity <= 0 || midi_velocity >= MIDI_VELOCITIES)
             return;
         for (size_t m = 0; m < re_.size(); ++m)
-            re_[m] += sound_->modes[m].strike_velocity[(size_t)midi_velocity];
+            re_[m] += sound_->modes[m].strike_velocity[(size_t)midi_velocity] * StrikePlacement::mode_gain(m, point);
     }
 
     // advances one sample

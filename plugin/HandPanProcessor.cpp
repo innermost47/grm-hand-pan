@@ -199,22 +199,21 @@ void HandPanProcessor::read_pattern_keys(const juce::MidiBuffer& midi)
 	}
 }
 
-void HandPanProcessor::audition(int note, int velocity)
+void HandPanProcessor::audition(int note, int velocity, FieldPoint point)
 {
 	const auto scope = auditions_.write(1);
 	if (scope.blockSize1 > 0)
-		audition_strikes_[(size_t)scope.startIndex1] = { 0, note, velocity };
+		audition_strikes_[(size_t)scope.startIndex1] = { 0, note, velocity, point };
 }
 
 void HandPanProcessor::play_auditions()
 {
 	const auto scope = auditions_.read(auditions_.getNumReady());
+	const auto play = [this](const BlockStrike& s) { engine_.play(s.note, s.velocity, s.kind, s.point); };
 	for (int i = 0; i < scope.blockSize1; ++i)
-		engine_.strike(audition_strikes_[(size_t)(scope.startIndex1 + i)].note,
-			audition_strikes_[(size_t)(scope.startIndex1 + i)].velocity);
+		play(audition_strikes_[(size_t)(scope.startIndex1 + i)]);
 	for (int i = 0; i < scope.blockSize2; ++i)
-		engine_.strike(audition_strikes_[(size_t)(scope.startIndex2 + i)].note,
-			audition_strikes_[(size_t)(scope.startIndex2 + i)].velocity);
+		play(audition_strikes_[(size_t)(scope.startIndex2 + i)]);
 }
 
 void HandPanProcessor::prepareToPlay(double sample_rate, int)
@@ -266,7 +265,7 @@ void HandPanProcessor::play_pattern_until(juce::AudioBuffer<float>& buffer, int&
 		const BlockStrike& s = block_strikes_[next];
 		render(buffer, position, s.sample - position);
 		position = s.sample;
-		engine_.strike(s.note, s.velocity);
+		engine_.play(s.note, s.velocity, s.kind, s.point);
 	}
 }
 

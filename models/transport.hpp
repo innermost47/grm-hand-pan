@@ -34,6 +34,8 @@ struct BlockStrike
     int sample = 0; // from the block's start
     int note = 0;   // MIDI
     int velocity = 0;
+    FieldPoint point;
+    TouchKind kind = TouchKind::strike;
 };
 
 // a place in the song as a musician reads it, each counted from 1

@@ -19,6 +19,8 @@ struct TimedStrike
     double time; // s
     int note;    // MIDI
     int velocity; // MIDI, 1-127
+    FieldPoint point{};
+    TouchKind kind = TouchKind::strike;
 };
 
 class OfflineRenderer
@@ -55,7 +57,7 @@ private:
     template <class Render>
     static void play(const SoundModel& sound, std::vector<TimedStrike> strikes, size_t total, Render render)
     {
-        std::sort(strikes.begin(), strikes.end(),
+        std::stable_sort(strikes.begin(), strikes.end(),
                   [](const TimedStrike& a, const TimedStrike& b) { return a.time < b.time; });
         Engine engine;
         engine.set_model(&sound);
@@ -64,7 +66,7 @@ private:
         {
             while (next < strikes.size() && sample_of(strikes[next].time, sound) <= position)
             {
-                engine.strike(strikes[next].note, strikes[next].velocity);
+                engine.play(strikes[next].note, strikes[next].velocity, strikes[next].kind, strikes[next].point);
                 ++next;
             }
             size_t end = std::min(total, position + BLOCK);
