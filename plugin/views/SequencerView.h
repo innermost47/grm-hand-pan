@@ -19,8 +19,9 @@
 // it) or a harmonic, both hands placed by themselves (marked 5 the fifth, 8 the octave; Anthony, 01/12/2026). A second hit on a field at a step is a flam; a third hit at a step is refused (two
 // hands). A hit drawn while the transport is still is heard. A click on the gutter of the bars' numbers selects the
 // bar whole, Ctrl + click adds another (or takes it out): Ctrl + C copies the bars as they lie, rests included;
-// Ctrl + V puts the clipboard in every bar selected; Ctrl + D puts the bars right after the last, then selects those,
-// so that Ctrl + D again goes on filling the pattern. The usual shortcuts: Ctrl + A, C, X, V, D (clone), Z,
+// Ctrl + V puts them in the bar on screen (in each bar selected, when several are), in place of what it held, so that
+// a bar is pasted bar after bar as the roll scrolls; Ctrl + D puts them right after the last, then selects those, so
+// that Ctrl + D again goes on filling the pattern (Anthony, 01/12/2026). The usual shortcuts: Ctrl + A, C, X, V, D (clone), Z,
 // Shift + Z or Y, Delete, Escape.
 #pragma once
 
@@ -139,6 +140,8 @@ private:
 
 	std::vector<int> selection_;     // the selected hits' indices
 	std::vector<int> selected_bars_; // the bars selected as wholes (their hits in the selection), in the order chosen
+	bool bars_clipboard_ = false;    // the clipboard holds bars (pasted into the bar on screen)
+	int shown_bar() const;           // the bar on screen (the one the roll glides to)
 	int bar_under(float y) const;    // the bar of the line nearest to a height, within the pattern
 	void paint_selected_bars(juce::Graphics& g, const grmh::RollGeometry& geometry) const;
 	std::vector<grmh::PatternHit> clipboard_;

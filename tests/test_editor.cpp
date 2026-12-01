@@ -114,8 +114,9 @@ void check_bar_copy(test::TestReport& report, HandPanProcessor& processor, Seque
                       PatternEditor::hits_at(processor.pattern(), per_bar + 1) == 1,
                   "Ctrl + D on a bar: the bar right after it, now selected");
     roll.keyPressed(juce::KeyPress('d', juce::ModifierKeys::commandModifier, 0));
-    report.expect(PatternEditor::hits_at(processor.pattern(), b2 + 1) == 2,
-                  "Ctrl + D again: the next bar (a flam, two hits where the paste had put one)");
+    report.expect(PatternEditor::hits_at(processor.pattern(), b2 + 1) == 1 &&
+                      PatternEditor::in_bars(processor.pattern(), {2}).size() == 2,
+                  "Ctrl + D again: the next bar, in place of what it held (no flam over it)");
 
     roll.keyPressed(juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0));
     roll.select_bar(1, false);
@@ -125,6 +126,39 @@ void check_bar_copy(test::TestReport& report, HandPanProcessor& processor, Seque
     report.expect(processor.pattern().hits.size() == 6, "Clear on a bar left empty: the pattern untouched");
     roll.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
     report.expect(roll.selected_bars().empty(), "Escape: no bar selected");
+
+    // ticket 17: a bar copied, then pasted bar after bar as the roll scrolls (Ctrl + C, scroll, Ctrl + V...), each
+    // paste in place of what the bar held
+    Pattern other = processor.pattern();
+    PatternHit lone;
+    lone.field = 6;
+    lone.step = 3 * per_bar + 5;
+    other.hits.push_back(lone);
+    processor.set_pattern(other);
+    roll.refresh();
+    roll.scroll_bars(-10);
+    settle(roll);
+    click(roll, roll.gutter_point(per_bar / 2));
+    roll.keyPressed(juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0));
+    const auto bar_steps = [&](int bar)
+    {
+        std::vector<int> s;
+        for (int i : PatternEditor::in_bars(processor.pattern(), {bar}))
+            s.push_back(processor.pattern().hits[(size_t)i].step - bar * per_bar);
+        std::sort(s.begin(), s.end());
+        return s;
+    };
+    for (int bar = 1; bar <= 3; ++bar)
+    {
+        roll.scroll_bars(1);
+        settle(roll);
+        roll.keyPressed(juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0));
+    }
+    report.expect(bar_steps(1) == std::vector<int>{1, 3} && bar_steps(2) == std::vector<int>{1, 3} &&
+                      bar_steps(3) == std::vector<int>{1, 3},
+                  "a bar copied, Ctrl + V on each bar the roll scrolls to: the bar there, its own hits gone");
+    roll.scroll_bars(-10);
+    settle(roll);
     processor.set_pattern(Pattern{}); // the pattern as the checks after these expect it: empty, one bar
     roll.refresh();
 }

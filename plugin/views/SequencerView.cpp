@@ -121,6 +121,11 @@ void SequencerView::scroll_to(double bottom)
 	repaint();
 }
 
+int SequencerView::shown_bar() const
+{
+	return (int)std::lround(target_bottom_) / processor_.pattern().steps_per_bar();
+}
+
 void SequencerView::scroll_bars(int bars)
 {
 	scroll_to(target_bottom_ + (double)bars * processor_.pattern().steps_per_bar());
@@ -413,7 +418,8 @@ void SequencerView::select_all()
 
 void SequencerView::copy()
 {
-	if (!selected_bars_.empty())
+	bars_clipboard_ = !selected_bars_.empty();
+	if (bars_clipboard_)
 		clipboard_ = PatternEditor::copy_bars(processor_.pattern(), selected_bars_);
 	else if (!selection_.empty())
 		clipboard_ = PatternEditor::copy(processor_.pattern(), selection_);
@@ -428,12 +434,18 @@ void SequencerView::cut()
 void SequencerView::paste()
 {
 	std::vector<int> added;
-	const std::vector<int> bars = selected_bars_;
+	// bars copied: into the bar on screen, in place of what it holds (several bars selected: into each), so that a bar
+	// is copied, then pasted bar after bar as the roll scrolls; hits copied: from the step last clicked
+	std::vector<int> bars;
+	if (bars_clipboard_)
+		bars = selected_bars_.size() > 1 ? selected_bars_ : std::vector<int>{ shown_bar() };
 	commit([&](Pattern& p)
 		{
 			added = bars.empty() ? PatternEditor::paste(p, clipboard_, paste_step_)
 				: PatternEditor::paste_bars(p, clipboard_, bars);
 		});
+	if (!bars.empty())
+		selected_bars_ = bars;
 	selection_ = bars.empty() ? added : PatternEditor::in_bars(processor_.pattern(), bars);
 	repaint();
 }

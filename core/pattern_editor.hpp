@@ -170,9 +170,14 @@ public:
         return copy(pattern, in_bars(pattern, bars), *std::min_element(bars.begin(), bars.end()) * pattern.steps_per_bar());
     }
 
-    // a clipboard put from the first step of each of these bars; the indices of the hits that fit
+    // the hits of these bars removed
+    static void clear_bars(Pattern& pattern, const std::vector<int>& bars) { remove(pattern, in_bars(pattern, bars)); }
+
+    // a clipboard put from the first step of each of these bars, in place of what they held (a bar copied onto
+    // another is that bar again); the indices of the hits that fit
     static std::vector<int> paste_bars(Pattern& pattern, const std::vector<PatternHit>& clip, const std::vector<int>& bars)
     {
+        clear_bars(pattern, bars);
         std::vector<int> added;
         for (int bar : bars)
             if (bar >= 0 && bar < pattern.bars)
@@ -183,19 +188,21 @@ public:
         return added;
     }
 
-    // these bars again, as they lie, right after the last of them; `filled` the bars they now hold (within the
-    // pattern); the indices of the hits that fit
+    // these bars again, as they lie, right after the last of them, in place of what those held; `filled` the bars
+    // they now hold (within the pattern); the indices of the hits that fit
     static std::vector<int> clone_bars(Pattern& pattern, const std::vector<int>& bars, std::vector<int>& filled)
     {
         filled.clear();
         if (bars.empty())
             return {};
         const auto [first, last] = std::minmax_element(bars.begin(), bars.end());
-        const int span = *last - *first + 1;
+        const int span = *last - *first + 1, after = *last + 1;
         for (int bar : bars)
             if (bar + span < pattern.bars)
                 filled.push_back(bar + span);
-        return paste(pattern, copy_bars(pattern, bars), (*last + 1) * pattern.steps_per_bar());
+        const auto clip = copy_bars(pattern, bars);
+        clear_bars(pattern, filled);
+        return paste(pattern, clip, after * pattern.steps_per_bar());
     }
 
     // a clipboard put from `step` on; the indices of the hits that fit (the others are left out)
