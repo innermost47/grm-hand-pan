@@ -20,7 +20,9 @@ SolverThread::~SolverThread() { stopThread(grmh::plugin::SOLVER_STOP_TIMEOUT_MS)
 grmh::Settings SolverThread::read_settings() const
 {
     grmh::Settings settings;
-    settings.notes.assign(grmh::D_KURD.begin(), grmh::D_KURD.end());
+    const int scale = juce::jlimit(0, (int)grmh::SCALES.size() - 1,
+                                   (int)parameters_.getRawParameterValue(grmh::plugin::PARAM_SCALE)->load());
+    settings.notes = grmh::SCALES[(size_t)scale].notes();
     settings.on_lap = parameters_.getRawParameterValue(grmh::plugin::PARAM_ON_LAP)->load() > 0.5f;
     const double width = parameters_.getRawParameterValue(grmh::plugin::PARAM_STEREO_WIDTH)->load();
     settings.stereo_width = std::round(width / grmh::plugin::STEREO_WIDTH_STEP) * grmh::plugin::STEREO_WIDTH_STEP;
@@ -50,7 +52,8 @@ void SolverThread::run()
         // the instrument these settings ask for was already solved, or tried and failed: not again
         const bool attempted = rate == last_rate_ && settings.on_lap == last_settings_.on_lap &&
                                settings.instrument_seed == last_settings_.instrument_seed &&
-                               settings.mistuning_amount == last_settings_.mistuning_amount;
+                               settings.mistuning_amount == last_settings_.mistuning_amount &&
+                               settings.notes == last_settings_.notes;
         try
         {
             if (rate > 0.0 && !attempted)

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Anthony Charretier
 //
-// The plugin: a D Kurd handpan played from MIDI and from its own roll. Keys play notes (the MIDI mode by default):
+// The plugin: a handpan (in the scale chosen, D Kurd by default) played from MIDI and from its own roll. Keys play notes (the MIDI mode by default):
 // each note-on strikes the field tuned to it, at its velocity, to the sample; note-offs are ignored (a handpan rings
 // until it fades); the pattern being edited plays along the song (the host's clock, or the plugin's own), its strikes
 // to the sample too. Keys play patterns: from C1, a key held plays its pattern from the next bar line, let go stops it.
@@ -21,7 +21,9 @@
 #include "JuceHeader.h"
 #include "SolverThread.h"
 
-class HandPanProcessor : public juce::AudioProcessor, public juce::AudioProcessorValueTreeState::Listener
+class HandPanProcessor : public juce::AudioProcessor,
+	public juce::AudioProcessorValueTreeState::Listener,
+	private juce::AsyncUpdater
 {
 public:
 	HandPanProcessor();
@@ -74,8 +76,11 @@ public:
 	// message thread: the player's hands (which one is strong), the pattern played again with them
 	const grmh::PlayerHands& hands() const { return hands_; }
 	void set_hands(const grmh::PlayerHands& hands);
-	// the instrument's notes, the ding first
+	// message thread: the instrument's notes, the ding first (the scale chosen), their names as the scale spells them,
+	// and the scale's index in SCALES
 	const std::vector<int>& notes() const { return notes_; }
+	const std::vector<std::string>& note_names() const { return note_names_; }
+	int scale_index() const;
 	// message thread: a touch heard now (a hit just drawn: its lift, finger laid and strike, in order), played at the
 	// next block's start
 	void audition(int note, int velocity, grmh::TouchKind kind = grmh::TouchKind::strike, grmh::FieldPoint point = {});
@@ -117,7 +122,9 @@ private:
 	void compile_library(); // message thread: the patterns, the song and the hands to the audio thread
 	grmh::CompiledPattern compile(const grmh::Pattern& pattern) const;
 
-	std::vector<int> notes_;
+	std::vector<int> notes_;                         // message thread
+	std::vector<std::string> note_names_;            // message thread
+	void read_scale();                               // message thread: notes_ and note_names_ from the scale chosen
 	grmh::PatternLibrary library_;                   // message thread
 	grmh::Arrangement arrangement_;                  // message thread
 	grmh::PlayerHands hands_;                        // message thread
@@ -141,7 +148,10 @@ private:
 	juce::AbstractFifo auditions_{ AUDITION_QUEUE };
 	std::array<grmh::BlockStrike, AUDITION_QUEUE> audition_strikes_{};
 	void play_auditions();
-	void parameterChanged(const juce::String& parameter_id, float new_value);
+	void parameterChanged(const juce::String& parameter_id, float new_value) override;
+	// message thread: what a change of the scale or of "Follow playhead" asks for, whatever thread it came from
+	void handleAsyncUpdate() override;
+	std::atomic<bool> scale_changed_{ false }, follow_changed_{ false };
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HandPanProcessor)
 };

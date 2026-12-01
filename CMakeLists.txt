@@ -54,6 +54,7 @@ if(GRMH_BUILD_TESTS)
     grmh_add_core_test(test_strike_placement strike_placement)
     grmh_add_core_test(test_pulp_impact pulp_impact)
     grmh_add_core_test(test_resting_finger resting_finger)
+    grmh_add_core_test(test_scales scales)
 endif()
 
 if(GRMH_BUILD_TOOLS)

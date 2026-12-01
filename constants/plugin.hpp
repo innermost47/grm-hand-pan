@@ -40,6 +40,8 @@ namespace grmh::plugin
 	// after bank (C1 with middle C = C3, as grm-guitare; A = C1-D#2, B = E2-G3, C = G#3-B4, D = C5-D#6)
 	constexpr int PATTERN_KEY_FIRST = 36;
 	// the arranger's song played instead of the pattern being edited (the keys' patterns wait while it is on)
+	constexpr const char* PARAM_SCALE = "scale"; // an index in SCALES (constants/scales.hpp): add scales at the end
+	constexpr const char* PARAM_SCALE_NAME = "Scale";
 	constexpr const char* PARAM_SONG = "song";
 	constexpr const char* PARAM_SONG_NAME = "Song";
 

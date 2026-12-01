@@ -5,7 +5,7 @@
 // is being solved), the volume (V), the stereo width (W), the instrument's mistuning (M) and the instrument on
 // the lap; in the middle the transport (play, pause, stop: the host's own transport when it plays), where the song is
 // (bar.beat.step), the pattern's signature and its length in bars, and the tempo (the plugin's own in the standalone, the host's otherwise);
-// on the right the scale. What moves is refreshed at the screen's rhythm (VBlankAttachment).
+// on the right the scale (constants/scales.hpp). What moves is refreshed at the screen's rhythm (VBlankAttachment).
 #pragma once
 
 #include "../HandPanProcessor.h"
@@ -27,6 +27,7 @@ public:
 private:
 	using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
 	using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
+	using ComboBoxAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
 	void choose_signature();
 	void choose_bars();
@@ -47,6 +48,7 @@ private:
 	juce::Rectangle<int> title_area_; // where the plugin's name is written
 	std::unique_ptr<SliderAttachment> volume_attachment_, width_attachment_, mistuning_attachment_, tempo_attachment_;
 	std::unique_ptr<ButtonAttachment> on_lap_attachment_, follow_attachment_;
+	std::unique_ptr<ComboBoxAttachment> scale_attachment_;
 	juce::VBlankAttachment vblank_{ this, [this] { refresh(); } };
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TopBar)

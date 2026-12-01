@@ -69,9 +69,10 @@ TopBar::TopBar(HandPanProcessor& processor) : processor_(processor)
 	addAndMakeVisible(bars_);
 	show_pattern();
 
-	scale_.addItem(D_KURD_NAME, 1);
-	scale_.setSelectedId(1, juce::dontSendNotification);
-	scale_.setTooltip("The scale the handpan is tuned to");
+	for (int i = 0; i < (int)SCALES.size(); ++i)
+		scale_.addItem(SCALES[(size_t)i].name, i + 1);
+	scale_.setTooltip("The scale the handpan is tuned to (the patterns keep their fields)");
+	scale_attachment_ = std::make_unique<ComboBoxAttachment>(parameters, plugin::PARAM_SCALE, scale_);
 	refresh();
 }
 

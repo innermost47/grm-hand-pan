@@ -5,6 +5,7 @@
 #include "../constants/audio.hpp"
 #include "../constants/plugin.hpp"
 #include "../constants/scales.hpp"
+#include "../core/note_names.hpp"
 #include "../core/pattern_compiler.hpp"
 #include "HandPanEditor.h"
 #include "state/SessionState.h"
@@ -18,16 +19,34 @@ namespace
 
 HandPanProcessor::HandPanProcessor()
 	: AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-	parameters_(*this, nullptr, "GRMHandPan", create_layout()), solver_(parameters_, models_),
-	notes_(D_KURD.begin(), D_KURD.end())
+	parameters_(*this, nullptr, "GRMHandPan", create_layout()), solver_(parameters_, models_)
 {
 	parameters_.addParameterListener(plugin::PARAM_FOLLOW, this);
+	parameters_.addParameterListener(plugin::PARAM_SCALE, this);
+	read_scale();
 	compile_library();
 }
 
 HandPanProcessor::~HandPanProcessor() {
+	cancelPendingUpdate();
 	solver_.stopThread(plugin::SOLVER_STOP_TIMEOUT_MS);
 	parameters_.removeParameterListener(plugin::PARAM_FOLLOW, this);
+	parameters_.removeParameterListener(plugin::PARAM_SCALE, this);
+}
+
+int HandPanProcessor::scale_index() const
+{
+	return juce::jlimit(0, (int)SCALES.size() - 1, (int)parameters_.getRawParameterValue(plugin::PARAM_SCALE)->load());
+}
+
+// message thread: the instrument's notes and their names, from the scale chosen
+void HandPanProcessor::read_scale()
+{
+	const Scale& scale = SCALES[(size_t)scale_index()];
+	notes_ = scale.notes();
+	note_names_.clear();
+	for (int i = 0; i < scale.count; ++i)
+		note_names_.push_back(written_name(scale.spelled[(size_t)i]));
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout HandPanProcessor::create_layout()
@@ -57,20 +76,40 @@ juce::AudioProcessorValueTreeState::ParameterLayout HandPanProcessor::create_lay
 		juce::StringArray(plugin::MIDI_MODE_CHOICES[0], plugin::MIDI_MODE_CHOICES[1]), plugin::MIDI_MODE_NOTES));
 	layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{ plugin::PARAM_SONG, 1 },
 		plugin::PARAM_SONG_NAME, false));
+	juce::StringArray scales;
+	for (const Scale& scale : SCALES)
+		scales.add(scale.name);
+	layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{ plugin::PARAM_SCALE, 1 },
+		plugin::PARAM_SCALE_NAME, scales, SCALE_DEFAULT));
 	return layout;
 }
 
-void HandPanProcessor::parameterChanged(const juce::String& parameter_id, float new_value)
+// any thread (a host may automate from its audio thread): what follows a change is done on the message thread,
+// where the patterns are compiled (never allocating on the audio thread)
+void HandPanProcessor::parameterChanged(const juce::String& parameter_id, float)
 {
 	if (parameter_id == plugin::PARAM_FOLLOW)
+		follow_changed_.store(true);
+	else if (parameter_id == plugin::PARAM_SCALE)
+		scale_changed_.store(true);
+	if (juce::MessageManager::existsAndIsCurrentThread())
+		handleAsyncUpdate();
+	else
+		triggerAsyncUpdate();
+}
+
+void HandPanProcessor::handleAsyncUpdate()
+{
+	if (scale_changed_.exchange(false))
 	{
-		const bool follow_enabled = new_value > 0.5f;
-		if (follow_enabled && song_mode())
-		{
-			const SlotId slot = active_song_slot(transport_.shown_beat());
-			if (slot.bank >= 0 && slot != library_.current())
-				select_pattern(slot);
-		}
+		read_scale();
+		compile_library(); // the patterns on the new notes (a hit keeps its field)
+	}
+	if (follow_changed_.exchange(false) && follow_playhead() && song_mode())
+	{
+		const SlotId slot = active_song_slot(transport_.shown_beat());
+		if (slot.bank >= 0 && slot != library_.current())
+			select_pattern(slot);
 	}
 }
 

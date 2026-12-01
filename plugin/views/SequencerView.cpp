@@ -300,7 +300,8 @@ int SequencerView::hit_under(RollPoint point) const
 	for (int i = (int)hits.size() - 1; i >= 0; --i) // the last drawn is on top
 	{
 		const PatternHit& h = hits[(size_t)i];
-		if (h.step < range.first || h.step > range.last)
+		// a hit on a field the scale chosen does not have is neither drawn nor taken (it comes back with the scale)
+		if (h.step < range.first || h.step > range.last || h.field < 0 || h.field >= (int)columns_.size())
 			continue;
 		const int column = column_of(h.field);
 		const RollPoint c = geo.hit_centre(h.step, column, h.x, h.y, h.size);
@@ -925,14 +926,13 @@ void SequencerView::paint_hits(juce::Graphics& g, const RollGeometry& geo, StepR
 // the fields' names, under the lowest line's circles
 void SequencerView::paint_names(juce::Graphics& g, const RollGeometry& geo) const
 {
-	const auto& notes = processor_.notes();
+	const auto& names = processor_.note_names(); // as the scale spells them
 	g.setColour(colour(COLORS.text_dim));
 	g.setFont(Typefaces::get().interface(TYPOGRAPHY.small));
-	for (size_t f = 0; f < notes.size() && f < columns_.size(); ++f)
+	for (size_t f = 0; f < names.size() && f < columns_.size(); ++f)
 	{
 		const float x = (float)(roll_area_.getX() + geo.centre(0, columns_[f]).x);
 		const auto label = names_area_.toFloat().withWidth((float)geo.column_spacing()).withCentre({ x, names_area_.toFloat().getCentreY() });
-		g.drawText(juce::String(juce::CharPointer_UTF8(name_of_midi(notes[f]).c_str())), label,
-			juce::Justification::centred, false);
+		g.drawText(juce::String(juce::CharPointer_UTF8(names[f].c_str())), label, juce::Justification::centred, false);
 	}
 }

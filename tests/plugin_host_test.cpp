@@ -115,6 +115,35 @@ int main()
         play(plugin, -1, 0, 2);
     }
 
+    // ticket 16: another scale, chosen as a host would set the parameter: its notes sound, the others are silent
+    {
+        const auto before = plugin.sound_model();
+        auto* scale = plugin.parameters().getParameter(grmh::plugin::PARAM_SCALE);
+        scale->setValueNotifyingHost(scale->convertTo0to1(2.0f)); // F Pygmy
+        const auto asked = std::chrono::steady_clock::now();
+        while (plugin.sound_model() == before && std::chrono::steady_clock::now() - asked < std::chrono::seconds(20))
+        {
+            play(plugin, -1, 0, 1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        play(plugin, -1, 0, 2);
+        const auto pygmy = plugin.sound_model();
+        report.expect(pygmy != before && pygmy->field_count == 9 && pygmy->fields[0].note == SCALES[2].note(0) &&
+                          plugin.notes() == SCALES[2].notes(),
+                      "F Pygmy chosen: the instrument solved on its notes, the ding F3");
+        const Heard f3 = play(plugin, SCALES[2].note(0), 100, 20);
+        play(plugin, -1, 0, 400);
+        const Heard d3 = play(plugin, D_KURD[0], 100, 10);
+        report.expect(f3.peak > 1e-3 && d3.peak < 0.05 * f3.peak, "F3 sounds, D3 (no field of the Pygmy) adds nothing");
+        scale->setValueNotifyingHost(scale->convertTo0to1((float)SCALE_DEFAULT));
+        while (plugin.sound_model() == pygmy && std::chrono::steady_clock::now() - asked < std::chrono::seconds(40))
+        {
+            play(plugin, -1, 0, 1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        play(plugin, -1, 0, 400);
+    }
+
     const Heard ding = play(plugin, D_KURD[0], 100, 40);
     std::printf("  ding: peak %.1f dBFS\n", 20.0 * std::log10(ding.peak + 1e-30));
     report.expect(ding.finite && ding.peak > 1e-3 && ding.peak < 1.0, "a note-on sounds, finite, below full scale");

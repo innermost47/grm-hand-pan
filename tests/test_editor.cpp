@@ -7,6 +7,7 @@
 #include <cstdio>
 
 #include "../constants/plugin.hpp"
+#include "../constants/scales.hpp"
 #include "../constants/sizes.hpp"
 #include "../core/pattern_compiler.hpp"
 #include "../core/pattern_editor.hpp"
@@ -393,6 +394,21 @@ int main()
     auto* lap = find_child<juce::ToggleButton>(*editor, [](juce::ToggleButton& b)
                                                { return b.getButtonText() == plugin::PARAM_ON_LAP_NAME; });
     report.expect(lap != nullptr && lap->getToggleState(), "the switch 'On the lap', on by default");
+
+    // ticket 16: the scales, in the menu on the right; one chosen, the roll shows its fields, named as it spells them
+    auto* scales = find_child<juce::ComboBox>(*editor, [](juce::ComboBox& c) { return c.getText() == D_KURD_NAME; });
+    report.expect(scales != nullptr && scales->getNumItems() == (int)SCALES.size(), "the scales offered, D Kurd chosen");
+    if (scales != nullptr)
+    {
+        scales->setSelectedId(6, juce::sendNotificationSync); // D Mixolydian
+        auto& seq = dynamic_cast<HandPanEditor&>(*editor).sequencer_view();
+        seq.refresh();
+        report.expect(processor.notes().size() == 10 && processor.note_names()[5] == "F\xe2\x99\xaf" "4",
+                      "D Mixolydian chosen: ten fields, its F♯4 written with a sharp");
+        scales->setSelectedId(1, juce::sendNotificationSync);
+        seq.refresh();
+        report.expect(processor.notes().size() == 9, "back to D Kurd");
+    }
 
     auto* signature = find_child<juce::ComboBox>(*editor, [](juce::ComboBox& c) { return c.getText() == "4/4"; });
     report.expect(signature != nullptr, "the signature shows the pattern's: 4/4");
