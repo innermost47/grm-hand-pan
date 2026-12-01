@@ -32,6 +32,8 @@ public:
 
     // the baseline of a step's line (its outermost circles' centre)
     double row_y(double step) const { return height_ - (step - bottom_ + 0.5) * row_height_; }
+    // the step whose line is nearest to a height (row_y's inverse, rounded)
+    int step_at(double y) const { return (int)std::lround(bottom_ + (height_ - y) / row_height_ - 0.5); }
 
     // the centre of a field's circle on a step's line
     RollPoint centre(int step, int column) const

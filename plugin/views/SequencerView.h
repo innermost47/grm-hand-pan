@@ -7,13 +7,17 @@
 // then fades. The lines of the bar's first beat, of the beats and of the off-beats stand out, to read the rhythm. On
 // the left the bars and beats, on the right a LED a step (vermilion: the step playing); under the arcs the fields'
 // names; above, the editing buttons and the left-hander's switch (the roll mirrored). The wheel scrolls through the
-// bars; while playing the view follows the playhead. What moves is refreshed at the screen's rhythm (VBlankAttachment).
+// bars, a bar a notch or a touchpad's swipe, however hard (core/wheel_gestures.hpp); while playing the view follows
+// the playhead. What moves is refreshed at the screen's rhythm (VBlankAttachment).
 //
 // Drawing (Anthony, 26/11/2026): a click on a field puts a hit there, a drag up or down sets how loud; a drag on a hit
 // makes the selection louder or softer; Ctrl + drag from a hit moves the selection, Ctrl + drag from elsewhere draws a
 // selection rectangle, Ctrl + click on a hit adds it to the selection or takes it out; a double-click removes a hit;
 // a right click chooses the hand. A second hit on a field at a step is a flam; a third hit at a step is refused (two
-// hands). A hit drawn while the transport is still is heard. The usual shortcuts: Ctrl + A, C, X, V, D (clone), Z,
+// hands). A hit drawn while the transport is still is heard. A click on the gutter of the bars' numbers selects the
+// bar whole, Ctrl + click adds another (or takes it out): Ctrl + C copies the bars as they lie, rests included;
+// Ctrl + V puts the clipboard in every bar selected; Ctrl + D puts the bars right after the last, then selects those,
+// so that Ctrl + D again goes on filling the pattern. The usual shortcuts: Ctrl + A, C, X, V, D (clone), Z,
 // Shift + Z or Y, Delete, Escape.
 #pragma once
 
@@ -22,6 +26,7 @@
 
 #include "../../core/history.hpp"
 #include "../../core/roll_geometry.hpp"
+#include "../../core/wheel_gestures.hpp"
 #include "../HandPanProcessor.h"
 #include "../JuceHeader.h"
 #include "../widgets/RollToolbar.h"
@@ -42,10 +47,13 @@ public:
 
 	// at every frame (VBlankAttachment): follows the pattern, the playhead, the glows
 	void refresh();
-	// scrolls `steps` up (later steps) or down, a step at least, within the pattern (the wheel's way)
-	void scroll_by(double steps);
+	// asks for `bars` bars up (later steps) or down from the bar last asked for, within the pattern: the roll glides
+	// there, and a request made while it glides counts from where it goes (the wheel's way)
+	void scroll_bars(int bars);
 
-	// the editing commands (buttons and shortcuts)
+	// the editing commands (buttons and shortcuts); with bars selected (the gutter of their numbers clicked), copy takes
+	// them as they lie, paste puts them in each selected bar, clone puts them right after the last, clear empties them
+	void select_bar(int bar, bool add); // its hits selected; `add`: toggled among the bars already selected
 	void select_all();
 	void copy();
 	void cut();
@@ -56,12 +64,15 @@ public:
 	void undo();
 	void redo();
 
-	// for tests: the step at the bottom line, a hit's light (0 dark, 1 just struck), the selection, where a field's
+	// for tests: the step at the bottom line, the one it glides to, a hit's light (0 dark, 1 just struck), the selection, where a field's
 	// circle or a hit is in the view
 	double bottom_step() const { return bottom_; }
+	double target_step() const { return target_bottom_; }
 	float glow(size_t hit) const { return hit < glow_.size() ? glow_[hit] : 0.0f; }
 	const std::vector<int>& selection() const { return selection_; }
+	const std::vector<int>& selected_bars() const { return selected_bars_; }
 	juce::Point<float> field_point(int step, int field) const;
+	juce::Point<float> gutter_point(int step) const; // in the gutter of the bars' numbers, at a step's line
 	juce::Point<float> hit_point(int hit) const;
 
 private:
@@ -109,20 +120,18 @@ private:
 	grmh::SlotId shown_slot_; // the pattern shown: another one starts a history and a selection of its own
 	std::vector<int> columns_;          // each field's column
 	std::vector<grmh::Hand> hit_hands_; // each hit's hand
-	double bottom_ = 0.0;               // the step at the bottom line
-	double target_bottom_ = 0.0;        // target step snapped to bar boundaries
-	float wheel_accumulator_ = 0.0f;    // cumule les deltas du pavé tactile
-	double last_wheel_event_ms_ = 0.0;
-	double last_bar_scroll_ms_ = 0.0;
-	bool wheel_gesture_locked_ = false;
-	int last_wheel_direction_ = 0;
-	double last_step_time_ms_ = 0.0;
+	double bottom_ = 0.0;               // the step at the bottom line, gliding to the target
+	double target_bottom_ = 0.0;        // the first step of the bar asked for
+	grmh::WheelGestures wheel_;         // a touchpad's swipes, a bar each
 	int shown_step_ = -1;               // the step playing, as last drawn
 	std::vector<float> glow_;           // each hit's light
 	double last_frame_ms_ = 0.0;
 
 
-	std::vector<int> selection_; // the selected hits' indices
+	std::vector<int> selection_;     // the selected hits' indices
+	std::vector<int> selected_bars_; // the bars selected as wholes (their hits in the selection), in the order chosen
+	int bar_under(float y) const;    // the bar of the line nearest to a height, within the pattern
+	void paint_selected_bars(juce::Graphics& g, const grmh::RollGeometry& geometry) const;
 	std::vector<grmh::PatternHit> clipboard_;
 	int paste_step_ = 0; // the step last clicked
 	grmh::History<grmh::Pattern> history_;

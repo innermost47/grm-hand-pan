@@ -116,6 +116,29 @@ void check_instrument(test::TestReport& report)
     report.expect(instrument_mistuning() < mistuning_spread(0.0) && instrument_mistuning() > 0.005,
                   "an instrument is mistuned as [A15]'s beatings say, once the coupling is taken out");
 }
+
+// ticket 11L: the mistuning's amount, the player's knob: 0 every overtone on its ratio, the measured one scaled
+void check_mistuning_amount(test::TestReport& report)
+{
+    const auto overtone = [](double amount)
+    {
+        Settings settings;
+        settings.notes.assign(D_KURD.begin(), D_KURD.end());
+        settings.mistuning_amount = amount;
+        return Model::solve(settings, RATE, calibration()).fields()[0].modes[1].frequency.value;
+    };
+    const double exact = overtone(0.0), measured = overtone(1.0), doubled = overtone(2.0);
+    std::printf("  the ding's octave: %.3f Hz on its ratio, %.3f Hz as measured, %.3f Hz at 200 %%\n", exact, measured,
+                doubled);
+    Calibration tuned = calibration();
+    tuned.mistuning_spread = 0.0;
+    Settings plain;
+    plain.notes.assign(D_KURD.begin(), D_KURD.end());
+    report.expect(exact == Model::solve(plain, RATE, tuned).fields()[0].modes[1].frequency.value,
+                  "at 0 %: the overtones on their ratios, as an instrument without mistuning");
+    report.expect(measured != exact && std::fabs((doubled - exact) - 2.0 * (measured - exact)) < 1e-9 * exact,
+                  "the same instrument, its mistuning scaled: 200 % strays twice as far as 100 %");
+}
 } // namespace
 
 int main()
@@ -124,5 +147,6 @@ int main()
     check_exchange(report);
     check_coupling(report);
     check_instrument(report);
+    check_mistuning_amount(report);
     return report.finish();
 }

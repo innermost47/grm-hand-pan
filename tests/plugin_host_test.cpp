@@ -3,7 +3,8 @@
 //
 // The plugin as a host sees it, without a host: create it, prepare it, keep calling processBlock while the solver
 // works, then play it from MIDI: a note sounds, finite and below full scale; a note on the right sounds on the right;
-// a note no field is tuned to is silent; it stops and plays again; its state is saved and restored.
+// a note no field is tuned to is silent; it stops and plays again; its state is saved and restored; its tail is
+// endless, so that no host suspends it.
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -64,6 +65,9 @@ int main()
                              : nullptr;
     report.expect(on_lap != nullptr && on_lap->getName(64) == grmh::plugin::PARAM_ON_LAP_NAME && on_lap->get(),
                   "the handpan is played on the lap by default");
+    // ticket 11k-a: a host suspending a plugin silent past its tail (Bitwig) never wakes one that plays its own roll
+    report.expect(std::isinf(plugin.getTailLengthSeconds()),
+                  "an endless tail: the host never suspends it, Play after Stop sounds without a click on the track");
     plugin.setPlayConfigDetails(0, 2, RATE, BLOCK);
     plugin.prepareToPlay(RATE, BLOCK);
 
@@ -81,6 +85,35 @@ int main()
     report.expect(plugin.instrument_ready(), "the solver solves the instrument");
     report.expect(silent_while_waiting, "silent, and alive, while it does");
     play(plugin, -1, 0, 2); // the model is taken between two blocks
+
+    // ticket 11L: the mistuning knob solves the instrument again, the calibrations kept (no 15 s wait)
+    {
+        const auto as_measured = plugin.sound_model();
+        auto* mistuning = plugin.parameters().getParameter(grmh::plugin::PARAM_MISTUNING);
+        report.expect(mistuning != nullptr && std::fabs(mistuning->convertFrom0to1(mistuning->getValue()) -
+                                                        grmh::plugin::MISTUNING_DEFAULT_PERCENT) < 1e-3f,
+                      "the mistuning knob, at 100 % (as measured) by default");
+        mistuning->setValueNotifyingHost(mistuning->convertTo0to1(0.0f));
+        const auto asked = std::chrono::steady_clock::now();
+        while (plugin.sound_model() == as_measured && std::chrono::steady_clock::now() - asked < std::chrono::seconds(10))
+        {
+            play(plugin, -1, 0, 1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        const double resolved = std::chrono::duration<double>(std::chrono::steady_clock::now() - asked).count();
+        std::printf("  mistuning at 0 %%: solved again in %.2f s\n", resolved);
+        const auto tuned = plugin.sound_model();
+        report.expect(tuned != as_measured && tuned->fields[0].modes[1].angular_frequency !=
+                                                  as_measured->fields[0].modes[1].angular_frequency,
+                      "the mistuning at 0 %: another instrument, its overtones moved, within seconds");
+        mistuning->setValueNotifyingHost(mistuning->convertTo0to1(grmh::plugin::MISTUNING_DEFAULT_PERCENT));
+        while (plugin.sound_model() == tuned && std::chrono::steady_clock::now() - asked < std::chrono::seconds(20))
+        {
+            play(plugin, -1, 0, 1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        play(plugin, -1, 0, 2);
+    }
 
     const Heard ding = play(plugin, D_KURD[0], 100, 40);
     std::printf("  ding: peak %.1f dBFS\n", 20.0 * std::log10(ding.peak + 1e-30));

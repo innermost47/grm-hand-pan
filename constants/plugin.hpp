@@ -4,6 +4,8 @@
 // The plugin's parameters and timings.
 #pragma once
 
+#include <limits>
+
 namespace grmh::plugin
 {
 	constexpr const char* PARAM_ON_LAP = "on_lap";
@@ -15,6 +17,13 @@ namespace grmh::plugin
 	constexpr const char* PARAM_STEREO_WIDTH = "stereo_width";
 	constexpr const char* PARAM_STEREO_WIDTH_NAME = "Stereo width";
 	constexpr double STEREO_WIDTH_STEP = 0.01; // a model is patched per step, no finer
+	// the instrument's mistuning, in % of the one [A15]'s beatings give (100: as measured, 0: every overtone on its
+	// ratio; above, an instrument further off than those measured: a choice, for the ear); a model is solved per step
+	constexpr const char* PARAM_MISTUNING = "mistuning";
+	constexpr const char* PARAM_MISTUNING_NAME = "Mistuning";
+	constexpr float MISTUNING_MAX_PERCENT = 300.0f;
+	constexpr float MISTUNING_DEFAULT_PERCENT = 100.0f;
+	constexpr float MISTUNING_STEP_PERCENT = 1.0f;
 	constexpr const char* PARAM_VOLUME = "volume";
 	constexpr const char* PARAM_VOLUME_NAME = "Volume";
 	constexpr float VOLUME_MIN_DB = -60.0f; // and below: silence
@@ -36,5 +45,8 @@ namespace grmh::plugin
 
 	constexpr int SOLVER_PERIOD_MS = 30;          // how often the solver looks at the settings
 	constexpr int SOLVER_STOP_TIMEOUT_MS = 60000; // the first calibrations take seconds: let them end
-	constexpr double TAIL_SECONDS = 8.0;          // a ding rings that long after its last strike
+	constexpr double TAIL_SECONDS = 8.0;          // a ding rings that long after its last strike (exported WAVs)
+	// the tail told to the host: endless, the plugin plays its own roll and clock, which no input of the host wakes
+	// (Bitwig suspends an instrument silent past its tail, until its track is clicked; as grm-guitare)
+	constexpr double HOST_TAIL_SECONDS = std::numeric_limits<double>::infinity();
 } // namespace grmh::plugin

@@ -41,6 +41,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout HandPanProcessor::create_lay
 		juce::ParameterID{ plugin::PARAM_STEREO_WIDTH, 1 }, plugin::PARAM_STEREO_WIDTH_NAME,
 		juce::NormalisableRange<float>(0.0f, 1.0f, (float)plugin::STEREO_WIDTH_STEP), (float)STEREO_WIDTH_DEFAULT));
 	layout.add(std::make_unique<juce::AudioParameterFloat>(
+		juce::ParameterID{ plugin::PARAM_MISTUNING, 1 }, plugin::PARAM_MISTUNING_NAME,
+		juce::NormalisableRange<float>(0.0f, plugin::MISTUNING_MAX_PERCENT, plugin::MISTUNING_STEP_PERCENT),
+		plugin::MISTUNING_DEFAULT_PERCENT, juce::AudioParameterFloatAttributes().withLabel("%")));
+	layout.add(std::make_unique<juce::AudioParameterFloat>(
 		juce::ParameterID{ plugin::PARAM_VOLUME, 1 }, plugin::PARAM_VOLUME_NAME,
 		juce::NormalisableRange<float>(plugin::VOLUME_MIN_DB, plugin::VOLUME_MAX_DB, 0.1f), plugin::VOLUME_DEFAULT_DB,
 		juce::AudioParameterFloatAttributes().withLabel("dB")));
@@ -229,7 +233,7 @@ bool HandPanProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 	return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
 }
 
-double HandPanProcessor::getTailLengthSeconds() const { return plugin::TAIL_SECONDS; }
+double HandPanProcessor::getTailLengthSeconds() const { return plugin::HOST_TAIL_SECONDS; }
 
 HostPosition HandPanProcessor::host_position() const
 {

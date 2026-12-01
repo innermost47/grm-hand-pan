@@ -21,6 +21,7 @@ struct Settings
     double temperature = ROOM_TEMPERATURE; // K
     unsigned instrument_seed = INSTRUMENT_SEED_DEFAULT; // which instrument: the small mistuning of its modes
     double stereo_width = STEREO_WIDTH_DEFAULT;          // 0 mono, 1 the side fields hard in one channel
+    double mistuning_amount = 1.0; // of the calibrated mistuning (1: as measured, 0: every overtone on its ratio)
 };
 
 // what the networks solve from measurements, for the model to play: how strongly a strike excites each kind of mode,

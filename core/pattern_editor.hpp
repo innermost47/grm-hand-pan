@@ -106,17 +106,71 @@ public:
     // the selected hits, their steps from the earliest one (a clipboard)
     static std::vector<PatternHit> copy(const Pattern& pattern, const std::vector<int>& indices)
     {
-        std::vector<PatternHit> clip;
         int first = pattern.step_count();
+        for (int i : indices)
+            if (valid(pattern, i))
+                first = std::min(first, pattern.hits[(size_t)i].step);
+        return copy(pattern, indices, first);
+    }
+
+    // the selected hits, their steps from `origin` (a clipboard: a bar's, from its first step, keeps its rests)
+    static std::vector<PatternHit> copy(const Pattern& pattern, const std::vector<int>& indices, int origin)
+    {
+        std::vector<PatternHit> clip;
         for (int i : indices)
             if (valid(pattern, i))
             {
                 clip.push_back(pattern.hits[(size_t)i]);
-                first = std::min(first, pattern.hits[(size_t)i].step);
+                clip.back().step -= origin;
             }
-        for (PatternHit& h : clip)
-            h.step -= first;
         return clip;
+    }
+
+    // the hits of these bars
+    static std::vector<int> in_bars(const Pattern& pattern, const std::vector<int>& bars)
+    {
+        const int per_bar = pattern.steps_per_bar();
+        std::vector<int> indices;
+        for (size_t i = 0; i < pattern.hits.size(); ++i)
+            if (std::find(bars.begin(), bars.end(), pattern.hits[i].step / per_bar) != bars.end())
+                indices.push_back((int)i);
+        return indices;
+    }
+
+    // these bars' hits, their steps from the first of them (a clipboard)
+    static std::vector<PatternHit> copy_bars(const Pattern& pattern, const std::vector<int>& bars)
+    {
+        if (bars.empty())
+            return {};
+        return copy(pattern, in_bars(pattern, bars), *std::min_element(bars.begin(), bars.end()) * pattern.steps_per_bar());
+    }
+
+    // a clipboard put from the first step of each of these bars; the indices of the hits that fit
+    static std::vector<int> paste_bars(Pattern& pattern, const std::vector<PatternHit>& clip, const std::vector<int>& bars)
+    {
+        std::vector<int> added;
+        for (int bar : bars)
+            if (bar >= 0 && bar < pattern.bars)
+            {
+                const auto put = paste(pattern, clip, bar * pattern.steps_per_bar());
+                added.insert(added.end(), put.begin(), put.end());
+            }
+        return added;
+    }
+
+    // these bars again, as they lie, right after the last of them; `filled` the bars they now hold (within the
+    // pattern); the indices of the hits that fit
+    static std::vector<int> clone_bars(Pattern& pattern, const std::vector<int>& bars, std::vector<int>& filled)
+    {
+        filled.clear();
+        if (bars.empty())
+            return {};
+        const auto [first, last] = std::minmax_element(bars.begin(), bars.end());
+        const int span = *last - *first + 1;
+        for (int bar : bars)
+            if (bar + span < pattern.bars)
+                filled.push_back(bar + span);
+        return paste(pattern, copy_bars(pattern, bars), (*last + 1) * pattern.steps_per_bar());
     }
 
     // a clipboard put from `step` on; the indices of the hits that fit (the others are left out)

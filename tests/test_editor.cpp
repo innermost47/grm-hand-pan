@@ -56,6 +56,77 @@ void drag(SequencerView& roll, juce::Point<float> from, juce::Point<float> to, j
     roll.mouseUp(mouse(roll, to, from, mods, true));
 }
 
+// the roll glides at the screen's rhythm: frames until it rests where it was asked to
+void settle(SequencerView& roll)
+{
+    for (int frame = 0; frame < 60 && roll.bottom_step() != roll.target_step(); ++frame)
+    {
+        juce::Thread::sleep(16);
+        roll.refresh();
+    }
+}
+
+// ticket 11k-c: a bar selected whole from the gutter of its number, copied as it lies (its rests too), pasted into
+// other bars, cloned on and on, emptied alone
+void check_bar_copy(test::TestReport& report, HandPanProcessor& processor, SequencerView& roll)
+{
+    Pattern four = processor.pattern();
+    four.bars = 4;
+    four.hits.clear();
+    PatternHit hit;
+    hit.field = 2;
+    for (int step : {1, 3})
+    {
+        hit.step = step;
+        four.hits.push_back(hit);
+    }
+    processor.set_pattern(four);
+    roll.refresh();
+    roll.scroll_bars(-10);
+    settle(roll);
+    const int per_bar = four.steps_per_bar();
+    const auto steps = [&]
+    {
+        std::vector<int> s;
+        for (const PatternHit& h : processor.pattern().hits)
+            s.push_back(h.step);
+        std::sort(s.begin(), s.end());
+        return s;
+    };
+
+    click(roll, roll.gutter_point(per_bar / 2));
+    report.expect(roll.selected_bars() == std::vector<int>{0} && roll.selection().size() == 2,
+                  "a click on the gutter of the bars' numbers: the bar selected, its two hits with it");
+    roll.keyPressed(juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0));
+    roll.select_bar(2, false);
+    roll.select_bar(3, true);
+    report.expect(roll.selected_bars() == std::vector<int>{2, 3}, "Ctrl + click: another bar added");
+    roll.keyPressed(juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0));
+    const int b2 = 2 * per_bar, b3 = 3 * per_bar;
+    report.expect(steps() == std::vector<int>{1, 3, b2 + 1, b2 + 3, b3 + 1, b3 + 3},
+                  "Ctrl + V: the bar in each bar selected, its rest on the first step kept");
+
+    roll.select_bar(0, false);
+    roll.keyPressed(juce::KeyPress('d', juce::ModifierKeys::commandModifier, 0));
+    report.expect(roll.selected_bars() == std::vector<int>{1} && roll.selection().size() == 2 &&
+                      PatternEditor::hits_at(processor.pattern(), per_bar + 1) == 1,
+                  "Ctrl + D on a bar: the bar right after it, now selected");
+    roll.keyPressed(juce::KeyPress('d', juce::ModifierKeys::commandModifier, 0));
+    report.expect(PatternEditor::hits_at(processor.pattern(), b2 + 1) == 2,
+                  "Ctrl + D again: the next bar (a flam, two hits where the paste had put one)");
+
+    roll.keyPressed(juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0));
+    roll.select_bar(1, false);
+    roll.clear();
+    report.expect(steps() == std::vector<int>{1, 3, b2 + 1, b2 + 3, b3 + 1, b3 + 3}, "Clear on a bar: that bar alone");
+    roll.clear();
+    report.expect(processor.pattern().hits.size() == 6, "Clear on a bar left empty: the pattern untouched");
+    roll.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+    report.expect(roll.selected_bars().empty(), "Escape: no bar selected");
+    processor.set_pattern(Pattern{}); // the pattern as the checks after these expect it: empty, one bar
+    roll.refresh();
+}
+
 // the roll's gestures and shortcuts, as Anthony validated them (26/11/2026)
 void check_drawing(test::TestReport& report, HandPanProcessor& processor, SequencerView& roll)
 {
@@ -115,6 +186,7 @@ void check_drawing(test::TestReport& report, HandPanProcessor& processor, Sequen
     report.expect(hits().size() == 4, "Clear with a hit selected: that hit");
     roll.clear();
     report.expect(hits().empty(), "Clear with nothing selected: the whole pattern");
+    check_bar_copy(report, processor, roll);
 }
 
 // the banks, a pattern's length, and the session saved then loaded into another plugin
@@ -333,16 +405,31 @@ int main()
         report.expect(processor.hands().handedness == Handedness::left_handed,
                       "switched on: the player leads with the left hand");
     }
-    Pattern two_bars = processor.pattern();
-    two_bars.bars = 2;
-    processor.set_pattern(two_bars);
+    // ticket 11k-b: a bar a request, requests in a row taken at once (no waiting for the glide), the roll glides there
+    {
+        processor.transport().stop(); // the playhead followed would move the roll on its own
+        juce::AudioBuffer<float> buffer(2, 512);
+        juce::MidiBuffer midi;
+        processor.processBlock(buffer, midi);
+    }
+    Pattern three_bars = processor.pattern();
+    three_bars.bars = 3;
+    processor.set_pattern(three_bars);
     auto& roll = dynamic_cast<HandPanEditor&>(*editor).sequencer_view();
-    roll.scroll_by(two_bars.steps_per_bar());
-    report.expect(roll.bottom_step() == two_bars.steps_per_bar(), "scrolled up a bar: the second bar");
-    roll.scroll_by(10.0 * two_bars.steps_per_bar());
-    report.expect(roll.bottom_step() == two_bars.steps_per_bar(), "never past the pattern's last bar");
-    roll.scroll_by(-0.2);
-    report.expect(roll.bottom_step() == two_bars.steps_per_bar() - 1, "a small turn down: a step down");
+    roll.refresh();
+    const int per_bar = three_bars.steps_per_bar();
+    roll.scroll_bars(1);
+    report.expect(roll.target_step() == per_bar, "scrolled up a bar: the second bar");
+    roll.scroll_bars(1);
+    report.expect(roll.target_step() == 2 * per_bar, "a second swipe at once, mid-glide: the third bar, no wait");
+    roll.scroll_bars(10);
+    report.expect(roll.target_step() == 2 * per_bar, "never past the pattern's last bar");
+    settle(roll);
+    report.expect(roll.bottom_step() == 2 * per_bar, "the roll glides to it and stops on the bar's line");
+    roll.scroll_bars(-1);
+    report.expect(roll.target_step() == per_bar, "down a bar: the second bar");
+    roll.scroll_bars(-5);
+    report.expect(roll.target_step() == 0.0, "never under the first bar");
 
     // a hit glows when its step plays, then fades
     Pattern lit;
