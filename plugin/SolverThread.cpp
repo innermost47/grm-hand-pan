@@ -24,6 +24,9 @@ grmh::Settings SolverThread::read_settings() const
     settings.on_lap = parameters_.getRawParameterValue(grmh::plugin::PARAM_ON_LAP)->load() > 0.5f;
     const double width = parameters_.getRawParameterValue(grmh::plugin::PARAM_STEREO_WIDTH)->load();
     settings.stereo_width = std::round(width / grmh::plugin::STEREO_WIDTH_STEP) * grmh::plugin::STEREO_WIDTH_STEP;
+    const double mistuning = parameters_.getRawParameterValue(grmh::plugin::PARAM_MISTUNING)->load();
+    settings.mistuning_amount =
+        std::round(mistuning / grmh::plugin::MISTUNING_STEP_PERCENT) * grmh::plugin::MISTUNING_STEP_PERCENT / 100.0;
     return settings;
 }
 
@@ -46,7 +49,8 @@ void SolverThread::run()
         const grmh::Settings settings = read_settings();
         // the instrument these settings ask for was already solved, or tried and failed: not again
         const bool attempted = rate == last_rate_ && settings.on_lap == last_settings_.on_lap &&
-                               settings.instrument_seed == last_settings_.instrument_seed;
+                               settings.instrument_seed == last_settings_.instrument_seed &&
+                               settings.mistuning_amount == last_settings_.mistuning_amount;
         try
         {
             if (rate > 0.0 && !attempted)

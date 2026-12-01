@@ -69,6 +69,15 @@ constexpr double ROLL_CIRCLE_FILL = 0.46;
 constexpr double HIT_RADIUS_MIN = 0.22;
 constexpr double HIT_RADIUS_MAX = 0.8;
 
+// ---- the roll's wheel (core/wheel_gestures.hpp), in JUCE's wheel units: a touchpad's gesture asks for its bar once
+// its deltas add up to this; a pause this long ends it; deltas that fell this many times under their peak, then rose
+// this many times above their trough, start another (a new swipe over the inertia of the one before)
+constexpr double WHEEL_GESTURE_THRESHOLD = 0.04;
+constexpr double WHEEL_GESTURE_GAP_MS = 80.0;
+constexpr double WHEEL_GESTURE_RISE = 2.0;
+// the roll glides to the bar asked for: the part of the way left that remains after a second (exp(-rate))
+constexpr double ROLL_SCROLL_RATE = 32.0; // 1/s
+
 // ---- a field this close to the middle (stereo position, core/layout.hpp) is on neither side: the ding, the field in
 // front of the player, the one at the back
 constexpr double CENTRE_POSITION_TOLERANCE = 1e-6;

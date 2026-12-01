@@ -80,6 +80,7 @@ void SequencerView::reload()
 		shown_slot_ = processor_.library().current();
 		history_ = History<Pattern>{};
 		selection_.clear();
+		selected_bars_.clear();
 		glow_.clear();
 		bottom_ = 0.0;
 		target_bottom_ = 0.0;
@@ -92,8 +93,11 @@ void SequencerView::reload()
 	const int count = (int)processor_.pattern().hits.size();
 	selection_.erase(std::remove_if(selection_.begin(), selection_.end(), [count](int i) { return i >= count; }),
 		selection_.end());
+	const int bars = processor_.pattern().bars;
+	selected_bars_.erase(std::remove_if(selected_bars_.begin(), selected_bars_.end(), [bars](int b) { return b >= bars; }),
+		selected_bars_.end());
 	shown_version_ = processor_.pattern_version();
-	scroll_to(bottom_);
+	scroll_to(target_bottom_); // where it glides, not where it is: a change mid-glide never sends it back
 	repaint();
 }
 
@@ -112,76 +116,27 @@ void SequencerView::scroll_to(double bottom)
 
 	const double snapped = std::round(bottom / per_bar) * per_bar;
 	target_bottom_ = std::clamp(snapped, 0.0, max_bottom);
-
-	if (std::abs(target_bottom_ - bottom_) > max_bottom)
+	if (bottom_ < 0.0 || bottom_ > max_bottom) // the pattern grew shorter under it: no glide from nowhere
 		bottom_ = target_bottom_;
-
 	repaint();
 }
 
-void SequencerView::scroll_by(double steps)
+void SequencerView::scroll_bars(int bars)
 {
-	if (steps == 0.0)
-		return;
-
-	const Pattern& p = processor_.pattern();
-	const int per_bar = p.steps_per_bar();
-	const int direction = (steps > 0.0) ? 1 : -1;
-	scroll_to(target_bottom_ + (direction * per_bar));
+	scroll_to(target_bottom_ + (double)bars * processor_.pattern().steps_per_bar());
 }
-
 
 void SequencerView::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
 {
-	if (wheel.isInertial)
-		return;
-
 	const float delta = wheel.isReversed ? -wheel.deltaY : wheel.deltaY;
 	if (delta == 0.0f)
 		return;
-
-	const double now = juce::Time::getMillisecondCounterHiRes();
-	const int current_dir = (delta > 0.0f) ? 1 : -1;
-
-	if (current_dir != last_wheel_direction_ && last_wheel_direction_ != 0)
+	if (!wheel.isSmooth) // a mouse's notch: a bar each
 	{
-		wheel_gesture_locked_ = false;
-		wheel_accumulator_ = 0.0f;
-	}
-
-	const bool is_animating = std::abs(target_bottom_ - bottom_) > 0.15;
-
-	constexpr double kGestureTimeoutMs = 60.0;
-	const bool wheel_stopped = (now - last_wheel_event_ms_ > kGestureTimeoutMs);
-
-	if (wheel_stopped)
-	{
-		wheel_gesture_locked_ = false;
-		wheel_accumulator_ = 0.0f;
-	}
-	else if (!is_animating && wheel_gesture_locked_)
-	{
-		wheel_gesture_locked_ = false;
-	}
-
-	last_wheel_event_ms_ = now;
-	last_wheel_direction_ = current_dir;
-
-	if (wheel_gesture_locked_ || is_animating)
+		scroll_bars(delta > 0.0f ? 1 : -1);
 		return;
-
-	wheel_accumulator_ += delta;
-
-	constexpr float threshold = 0.04f;
-
-	if (std::abs(wheel_accumulator_) >= threshold)
-	{
-		const int per_bar = processor_.pattern().steps_per_bar();
-		scroll_by(current_dir * per_bar);
-
-		wheel_gesture_locked_ = true;
-		wheel_accumulator_ = 0.0f;
 	}
+	scroll_bars(wheel_.feed(delta, juce::Time::getMillisecondCounterHiRes()));
 }
 
 int SequencerView::playing_step() const
@@ -213,7 +168,7 @@ void SequencerView::refresh()
 	last_frame_ms_ = now;
 	if (std::abs(target_bottom_ - bottom_) > 0.001)
 	{
-		const double t = 1.0 - std::exp(-seconds * 32.0);
+		const double t = 1.0 - std::exp(-seconds * ROLL_SCROLL_RATE);
 		bottom_ += (target_bottom_ - bottom_) * std::clamp(t, 0.05, 1.0);
 		if (std::abs(target_bottom_ - bottom_) < 0.05)
 			bottom_ = target_bottom_;
@@ -312,6 +267,18 @@ juce::Point<float> SequencerView::hit_point(int hit) const
 	return { (float)(c.x + roll_area_.getX()), (float)(c.y + roll_area_.getY()) };
 }
 
+juce::Point<float> SequencerView::gutter_point(int step) const
+{
+	return { left_gutter_.toFloat().getCentreX(), (float)(roll_area_.getY() + geometry().row_y(step)) };
+}
+
+int SequencerView::bar_under(float y) const
+{
+	const Pattern& p = processor_.pattern();
+	const int step = std::clamp(geometry().step_at(y - (double)roll_area_.getY()), 0, p.step_count() - 1);
+	return step / p.steps_per_bar();
+}
+
 int SequencerView::column_of(int field) const
 {
 	return field >= 0 && field < (int)columns_.size() ? columns_[(size_t)field] : 0;
@@ -395,15 +362,34 @@ void SequencerView::hear(const PatternHit& hit)
 	processor_.audition(processor_.notes()[(size_t)hit.field], PatternCompiler::hit_velocity(hit.size));
 }
 
+void SequencerView::select_bar(int bar, bool add)
+{
+	if (bar < 0 || bar >= processor_.pattern().bars)
+		return;
+	const auto found = std::find(selected_bars_.begin(), selected_bars_.end(), bar);
+	if (!add)
+		selected_bars_ = { bar };
+	else if (found != selected_bars_.end())
+		selected_bars_.erase(found);
+	else
+		selected_bars_.push_back(bar);
+	selection_ = PatternEditor::in_bars(processor_.pattern(), selected_bars_);
+	paste_step_ = bar * processor_.pattern().steps_per_bar();
+	repaint();
+}
+
 void SequencerView::select_all()
 {
+	selected_bars_.clear();
 	selection_ = PatternEditor::all(processor_.pattern());
 	repaint();
 }
 
 void SequencerView::copy()
 {
-	if (!selection_.empty())
+	if (!selected_bars_.empty())
+		clipboard_ = PatternEditor::copy_bars(processor_.pattern(), selected_bars_);
+	else if (!selection_.empty())
 		clipboard_ = PatternEditor::copy(processor_.pattern(), selection_);
 }
 
@@ -416,24 +402,38 @@ void SequencerView::cut()
 void SequencerView::paste()
 {
 	std::vector<int> added;
-	commit([&](Pattern& p) { added = PatternEditor::paste(p, clipboard_, paste_step_); });
-	selection_ = added;
+	const std::vector<int> bars = selected_bars_;
+	commit([&](Pattern& p)
+		{
+			added = bars.empty() ? PatternEditor::paste(p, clipboard_, paste_step_)
+				: PatternEditor::paste_bars(p, clipboard_, bars);
+		});
+	selection_ = bars.empty() ? added : PatternEditor::in_bars(processor_.pattern(), bars);
 	repaint();
 }
 
 void SequencerView::clone()
 {
-	std::vector<int> added;
-	const std::vector<int> from = selection_;
-	commit([&](Pattern& p) { added = PatternEditor::clone(p, from); });
-	if (!added.empty())
+	std::vector<int> added, filled;
+	const std::vector<int> from = selection_, bars = selected_bars_;
+	commit([&](Pattern& p)
+		{
+			added = bars.empty() ? PatternEditor::clone(p, from) : PatternEditor::clone_bars(p, bars, filled);
+		});
+	if (!filled.empty()) // the bars filled, selected in turn: cloned again, they go on filling the pattern
+	{
+		selected_bars_ = filled;
+		selection_ = PatternEditor::in_bars(processor_.pattern(), filled);
+		scroll_to((double)*std::min_element(filled.begin(), filled.end()) * processor_.pattern().steps_per_bar());
+	}
+	else if (!added.empty())
 		selection_ = added;
 	repaint();
 }
 
 void SequencerView::clear()
 {
-	if (selection_.empty())
+	if (selection_.empty() && selected_bars_.empty()) // an empty bar selected is emptied, not the pattern
 		commit([](Pattern& p) { PatternEditor::clear(p); });
 	else
 		remove_selection();
@@ -522,6 +522,12 @@ void SequencerView::mouseDown(const juce::MouseEvent& event)
 {
 	grabKeyboardFocus();
 	drag_ = Drag::none;
+	if (left_gutter_.toFloat().contains(event.position)) // the bars' numbers: a bar selected whole
+	{
+		select_bar(bar_under(event.position.y), event.mods.isCommandDown());
+		return;
+	}
+	selected_bars_.clear();
 	before_gesture_ = drag_base_ = processor_.pattern();
 	down_y_ = event.position.y;
 	const RollPoint point = roll_point(event.position);
@@ -662,7 +668,7 @@ bool SequencerView::keyPressed(const juce::KeyPress& key)
 	} shortcuts[] = {
 		{juce::KeyPress(juce::KeyPress::deleteKey), [this] { remove_selection(); }},
 		{juce::KeyPress(juce::KeyPress::backspaceKey), [this] { remove_selection(); }},
-		{juce::KeyPress(juce::KeyPress::escapeKey), [this] { selection_.clear(); repaint(); }},
+		{juce::KeyPress(juce::KeyPress::escapeKey), [this] { selection_.clear(); selected_bars_.clear(); repaint(); }},
 		{juce::KeyPress('a', command, 0), [this] { select_all(); }},
 		{juce::KeyPress('c', command, 0), [this] { copy(); }},
 		{juce::KeyPress('x', command, 0), [this] { cut(); }},
@@ -691,6 +697,7 @@ void SequencerView::paint(juce::Graphics& g)
 		juce::Graphics::ScopedSaveState state(g);
 		g.reduceClipRegion(roll_area_);
 		g.setOrigin(roll_area_.getPosition());
+		paint_selected_bars(g, geo);
 		paint_fields(g, geo, range);
 		paint_hits(g, geo, range);
 		if (drag_ == Drag::rectangle)
@@ -722,12 +729,14 @@ void SequencerView::paint_gutters(juce::Graphics& g, const RollGeometry& geo, St
 			{
 				const auto badge = label.withSizeKeepingCentre(
 					std::min(label.getWidth() - 4.0f, 22.0f), 18.0f);
-				g.setColour(colour(COLORS.accent).withAlpha(0.18f));
+				const int bar = s / p.steps_per_bar();
+				const bool selected = std::find(selected_bars_.begin(), selected_bars_.end(), bar) != selected_bars_.end();
+				g.setColour(selected ? colour(COLORS.accent) : colour(COLORS.accent).withAlpha(0.18f));
 				g.fillRoundedRectangle(badge, 4.0f);
 				g.setColour(colour(COLORS.accent).withAlpha(0.55f));
 				g.drawRoundedRectangle(badge, 4.0f, BORDERS.hairline);
 
-				g.setColour(colour(COLORS.text));
+				g.setColour(colour(selected ? COLORS.window : COLORS.text));
 				g.setFont(HandPanLookAndFeel::heading_font(TYPOGRAPHY.label * 1.15f));
 				g.drawText(juce::String(s / p.steps_per_bar() + 1), label, juce::Justification::centred, false);
 			}
@@ -742,6 +751,19 @@ void SequencerView::paint_gutters(juce::Graphics& g, const RollGeometry& geo, St
 		const float led = s == shown_step_ ? 10.0f : (beat_start ? 7.0f : 4.0f);
 		g.setColour(colour(s == shown_step_ ? COLORS.playing : (beat_start ? COLORS.muted : COLORS.line)));
 		g.fillEllipse(juce::Rectangle<float>(led, led).withCentre({ right_gutter_.toFloat().getCentreX(), y }));
+	}
+}
+
+// a selected bar: a wash of the accent over its lines (the arcs' lifted middles included)
+void SequencerView::paint_selected_bars(juce::Graphics& g, const RollGeometry& geo) const
+{
+	const int per_bar = processor_.pattern().steps_per_bar();
+	g.setColour(colour(COLORS.accent).withAlpha(OPACITY.hover));
+	for (int bar : selected_bars_)
+	{
+		const double first = (double)bar * per_bar, last = first + per_bar - 1;
+		const double top = geo.row_y(last + 0.5) - ROLL_ARC_LIFT * geo.row_height(), bottom = geo.row_y(first - 0.5);
+		g.fillRect(juce::Rectangle<double>(0.0, top, (double)roll_area_.getWidth(), bottom - top).toFloat());
 	}
 }
 

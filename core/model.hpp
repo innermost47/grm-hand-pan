@@ -41,7 +41,8 @@ public:
                                      settings.temperature);
         for (const int note : settings.notes)
             model.fields_.push_back(solve_tone_field(note_frequency(note)));
-        apply_mistuning(model.fields_, settings.instrument_seed, calibration.mistuning_spread);
+        apply_mistuning(model.fields_, settings.instrument_seed,
+                        calibration.mistuning_spread * std::max(0.0, settings.mistuning_amount));
 
         SoundModel& sound = model.sound_;
         sound.sample_rate = sample_rate;

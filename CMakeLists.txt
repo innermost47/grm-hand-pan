@@ -50,6 +50,7 @@ if(GRMH_BUILD_TESTS)
     grmh_add_core_test(test_pattern_library pattern_library)
     grmh_add_core_test(test_pattern_player pattern_player)
     grmh_add_core_test(test_arrangement arrangement)
+    grmh_add_core_test(test_wheel_gestures wheel_gestures)
 endif()
 
 if(GRMH_BUILD_TOOLS)

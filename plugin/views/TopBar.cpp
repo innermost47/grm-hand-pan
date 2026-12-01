@@ -19,13 +19,17 @@ TopBar::TopBar(HandPanProcessor& processor) : processor_(processor)
 {
 	auto& parameters = processor_.parameters();
 	addChildComponent(loader_);
-	for (juce::Component* c : { (juce::Component*)&volume_,		(juce::Component*)&width_,		(juce::Component*)&on_lap_,
+	for (juce::Component* c : { (juce::Component*)&volume_,		(juce::Component*)&width_,		(juce::Component*)&mistuning_,
+								(juce::Component*)&on_lap_,
 								(juce::Component*)&play_,		(juce::Component*)&pause_,		(juce::Component*)&stop_,
 								(juce::Component*)&position_,	(juce::Component*)&signature_,	(juce::Component*)&scale_,
 								(juce::Component*)&follow_playhead_ })
 		addAndMakeVisible(c);
 	volume_attachment_ = std::make_unique<SliderAttachment>(parameters, plugin::PARAM_VOLUME, volume_.slider());
 	width_attachment_ = std::make_unique<SliderAttachment>(parameters, plugin::PARAM_STEREO_WIDTH, width_.slider());
+	mistuning_attachment_ = std::make_unique<SliderAttachment>(parameters, plugin::PARAM_MISTUNING, mistuning_.slider());
+	mistuning_.slider().setTooltip("The instrument's mistuning: 100 % as measured on real handpans, 0 % every overtone "
+		"on its ratio (near-unisons beat slower)");
 	on_lap_.setButtonText(plugin::PARAM_ON_LAP_NAME);
 	on_lap_attachment_ = std::make_unique<ButtonAttachment>(parameters, plugin::PARAM_ON_LAP, on_lap_);
 
@@ -150,7 +154,7 @@ void TopBar::resized()
 
 	const int knob_height = DIMENSIONS.knob + DIMENSIONS.knob_caption;
 
-	for (Knob* knob : { &volume_, &width_ })
+	for (Knob* knob : { &volume_, &width_, &mistuning_ })
 	{
 		knob->setBounds(centred(area.removeFromLeft(DIMENSIONS.knob), knob_height));
 		area.removeFromLeft(SPACING.xl);
