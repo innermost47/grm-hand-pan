@@ -12,6 +12,7 @@
 #include "../core/engine.hpp"
 #include "../core/model.hpp"
 #include "../core/pattern_compiler.hpp"
+#include "../core/roll_geometry.hpp"
 #include "support/test_report.hpp"
 
 using namespace grmh;
@@ -106,14 +107,17 @@ void check_compiler(test::TestReport& report)
     Pattern harmonic;
     PatternHit finger = hit, struck = hit;
     finger.kind = HitKind::rest;
-    finger.x = FieldShapes::octave_antinode().x;
-    struck.y = FieldShapes::fifth_antinode().y;
+    const RollPoint on_o = RollGeometry::room_place(FieldShapes::octave_antinode(), finger.size);
+    const RollPoint on_p = RollGeometry::room_place(FieldShapes::fifth_antinode(), struck.size);
+    finger.x = on_o.x;
+    struck.y = on_p.y;
     struck.step = 0;
     harmonic.hits = {struck, finger};
     const auto h = PatternCompiler::compile(harmonic, notes, PlayerHands{});
+    const auto close = [](FieldPoint a, FieldPoint b) { return std::hypot(a.x - b.x, a.y - b.y) < 1e-12; };
     report.expect(h.size() == 3 && h[0].kind == TouchKind::lift && h[1].kind == TouchKind::rest &&
-                      h[1].point == FieldPoint{finger.x, 0.0} && h[2].kind == TouchKind::strike &&
-                      h[2].point == FieldPoint{0.0, struck.y} && h[2].offset == 0.0,
+                      close(h[1].point, FieldShapes::octave_antinode()) && h[2].kind == TouchKind::strike &&
+                      close(h[2].point, FieldShapes::fifth_antinode()) && h[2].offset == 0.0,
                   "a harmonic: the finger laid on 'O', the strike on 'P', on the beat (a finger laid is no grace)");
 }
 } // namespace

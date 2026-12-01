@@ -11,9 +11,10 @@
 // (core/wheel_gestures.hpp); while playing the view follows
 // the playhead. What moves is refreshed at the screen's rhythm (VBlankAttachment).
 //
-// Drawing (Anthony, 26/11/2026): a click on a field puts a hit there, a drag up or down sets how loud; a drag on a hit
-// makes the selection louder or softer; Ctrl + drag from a hit moves the selection, Ctrl + drag from elsewhere draws a
-// selection rectangle, Ctrl + click on a hit adds it to the selection or takes it out; a double-click removes a hit;
+// Drawing (Anthony, 26/11/2026, 01/12/2026): a click on a field puts a hit there, a drag up or down sets how loud; a
+// hit taken by its body moves the selection (onto a sweet spot it comes close to), by its rim a drag up or down makes
+// the selection louder or softer (the cursor tells which); each field shows its sweet spots 'D', 'O' and 'P' (named
+// by a tooltip); Alt + click lays a finger without striking; Ctrl + drag from elsewhere draws a selection rectangle, Ctrl + click on a hit adds it to the selection or takes it out; a double-click removes a hit;
 // a right click chooses the hand, and what the hit does: a strike, a muted strike (the finger stays: a bar across
 // it) or a finger laid without striking (a hollow ring; with a strike elsewhere on the field at the step, a harmonic). A second hit on a field at a step is a flam; a third hit at a step is refused (two
 // hands). A hit drawn while the transport is still is heard. A click on the gutter of the bars' numbers selects the
@@ -33,13 +34,15 @@
 #include "../JuceHeader.h"
 #include "../widgets/RollToolbar.h"
 
-class SequencerView : public juce::Component
+class SequencerView : public juce::Component, public juce::TooltipClient
 {
 public:
 	explicit SequencerView(HandPanProcessor& processor);
 
 	void paint(juce::Graphics& g) override;
 	void resized() override;
+	void mouseMove(const juce::MouseEvent& event) override;
+	juce::String getTooltip() override; // the sweet spot under the mouse
 	void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
 	void mouseDown(const juce::MouseEvent& event) override;
 	void mouseDrag(const juce::MouseEvent& event) override;
@@ -76,6 +79,8 @@ public:
 	juce::Point<float> field_point(int step, int field) const;
 	juce::Point<float> gutter_point(int step) const; // in the gutter of the bars' numbers, at a step's line
 	juce::Point<float> hit_point(int hit) const;
+	juce::Point<float> hit_rim_point(int hit) const; // on a hit's rim, on its right
+	juce::Point<float> field_spot(int step, int field, grmh::FieldPoint place) const; // a place of a field's circle
 
 private:
 	enum class Drag
@@ -105,12 +110,14 @@ private:
 	void commit(const std::function<void(grmh::Pattern&)>& change); // a change of its own, undoable
 	void hear(const grmh::PatternHit& hit);
 	void show_hand_menu();
-	void add_hit(grmh::RollPoint point, int step, int field);
+	void add_hit(grmh::RollPoint point, int step, int field, grmh::HitKind kind = grmh::HitKind::strike);
+	bool on_rim(int hit, grmh::RollPoint point) const; // the hit taken by its rim (how loud), not its body (where)
 	void drag_move(grmh::RollPoint point);
 
 	void paint_gutters(juce::Graphics& g, const grmh::RollGeometry& geometry, grmh::StepRange range) const;
 	void paint_fields(juce::Graphics& g, const grmh::RollGeometry& geometry, grmh::StepRange range) const;
 	void paint_hits(juce::Graphics& g, const grmh::RollGeometry& geometry, grmh::StepRange range) const;
+	void paint_sweet_spots(juce::Graphics& g, grmh::RollPoint centre, double radius) const;
 	void paint_names(juce::Graphics& g, const grmh::RollGeometry& geometry) const;
 
 	HandPanProcessor& processor_;

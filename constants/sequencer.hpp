@@ -68,6 +68,15 @@ constexpr double ROLL_CIRCLE_FILL = 0.46;
 // a hit's circle inside its field, from the smallest to the biggest (of the field's radius)
 constexpr double HIT_RADIUS_MIN = 0.22;
 constexpr double HIT_RADIUS_MAX = 0.8;
+// taking a hit: within this share of its radius, its body (a drag moves it); beyond, up to a few pixels past its
+// circle, its rim (a drag up or down sets how loud) (Anthony, 01/12/2026)
+constexpr double ROLL_HIT_BODY_SHARE = 0.6;
+constexpr double ROLL_HIT_RIM_MARGIN = 4.0; // px
+// a hit put this close to a sweet spot ('D', 'O', 'P'; of the field's radius) lands on it
+constexpr double ROLL_SNAP_DISTANCE = 0.08;
+// the sweet spots drawn in a field: a dash this long (of the field's radius), on circles at least this big
+constexpr double ROLL_ZONE_MARK = 0.14;
+constexpr double ROLL_ZONE_MIN_RADIUS = 9.0; // px
 
 // ---- the roll's wheel (core/wheel_gestures.hpp), in JUCE's wheel units: a touchpad's gesture asks for its bar once
 // its deltas add up to this; a pause this long ends it; deltas that fell this many times under their peak, then rose

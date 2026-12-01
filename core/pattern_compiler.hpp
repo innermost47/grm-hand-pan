@@ -16,6 +16,7 @@
 #include "../constants/audio.hpp"
 #include "../models/pattern.hpp"
 #include "hand_assignment.hpp"
+#include "roll_geometry.hpp"
 
 namespace grmh
 {
@@ -112,7 +113,7 @@ private:
         s.offset = offset;
         s.note = notes[(size_t)hit.field];
         s.hand = hand;
-        s.point = {hit.x, hit.y};
+        s.point = RollGeometry::field_place(hit.x, hit.y, hit.size); // where the player sees it
         s.kind = kind;
         return s;
     }

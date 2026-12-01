@@ -12,6 +12,7 @@
 #include "../core/model.hpp"
 #include "../core/engine.hpp"
 #include "../core/pattern_compiler.hpp"
+#include "../core/roll_geometry.hpp"
 #include "support/test_report.hpp"
 
 using namespace grmh;
@@ -81,9 +82,20 @@ void check_engine(test::TestReport& report)
     hit.y = -0.2;
     pattern.hits = {hit};
     const auto strikes = PatternCompiler::compile(pattern, settings.notes, PlayerHands{});
-    report.expect(strikes.size() == 1 && strikes[0].point == FieldPoint{0.4, -0.2} &&
+    // ticket 15: where its circle's centre is seen, (x, y) being in the room the circle has inside the field
+    const double room = 1.0 - RollGeometry::hit_fraction(hit.size);
+    report.expect(strikes.size() == 1 && strikes[0].point == FieldPoint{0.4 * room, -0.2 * room} &&
                       strikes[0].kind == TouchKind::strike,
-                  "a hit drawn on the roll is struck where it was drawn");
+                  "a hit drawn on the roll is struck where its circle's centre is seen");
+    const RollPoint at_o = RollGeometry::room_place(FieldShapes::octave_antinode(), 0.3);
+    const FieldPoint back = RollGeometry::field_place(at_o.x, at_o.y, 0.3);
+    report.expect(near(back.x, FieldShapes::octave_antinode().x) && near(back.y, 0.0),
+                  "a circle put on 'O' is struck on 'O' (the room's place and the field's, each the other's inverse)");
+    // a circle this big cannot centre on 'O' without leaving its field: it stops at the rim, as drawn
+    const RollPoint too_far = RollGeometry::room_place(FieldShapes::octave_antinode(), 0.9);
+    const FieldPoint kept_in = RollGeometry::field_place(too_far.x, too_far.y, 0.9);
+    report.expect(near(too_far.x, 1.0) && near(kept_in.x, 1.0 - RollGeometry::hit_fraction(0.9)),
+                  "a loud hit's big circle stays inside its field, short of 'O'");
 }
 } // namespace
 

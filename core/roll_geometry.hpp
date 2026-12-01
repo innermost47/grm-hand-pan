@@ -9,7 +9,10 @@
 #include <algorithm>
 #include <cmath>
 
+#include "../constants/sequencer.hpp"
 #include "../models/roll.hpp"
+#include "../models/touch.hpp"
+#include "field_shapes.hpp"
 #include "roll_layout.hpp"
 
 namespace grmh
@@ -46,9 +49,42 @@ public:
     double radius(int column) const { return base_radius_ * RollLayout::circle_scale(column); }
 
     // a hit's circle (size 0..1) inside a field's
-    double hit_radius(int column, double size) const
+    double hit_radius(int column, double size) const { return radius(column) * hit_fraction(size); }
+
+    // a hit's circle against its field's (its radius over the field's)
+    static double hit_fraction(double size)
     {
-        return radius(column) * (HIT_RADIUS_MIN + std::clamp(size, 0.0, 1.0) * (HIT_RADIUS_MAX - HIT_RADIUS_MIN));
+        return HIT_RADIUS_MIN + std::clamp(size, 0.0, 1.0) * (HIT_RADIUS_MAX - HIT_RADIUS_MIN);
+    }
+
+    // where on the field (in the field's radius) a hit drawn at (x, y) sits: the centre of its circle, (x, y) being in
+    // the room its circle has inside the field's (what the player sees is what the engine strikes)
+    static FieldPoint field_place(double x, double y, double size)
+    {
+        const double room = 1.0 - hit_fraction(size);
+        return {std::clamp(x, -1.0, 1.0) * room, std::clamp(y, -1.0, 1.0) * room};
+    }
+
+    // a hit of `size` drawn at `room` (x, y in its room), moved onto the sweet spot ('D', either 'O', either 'P') it lies
+    // within ROLL_SNAP_DISTANCE of, if any
+    static RollPoint snapped(RollPoint room, double size)
+    {
+        const FieldPoint at = field_place(room.x, room.y, size);
+        const FieldPoint o = FieldShapes::octave_antinode(), p = FieldShapes::fifth_antinode();
+        for (const FieldPoint spot : {FieldPoint{}, o, FieldPoint{-o.x, -o.y}, p, FieldPoint{-p.x, -p.y}})
+            if (std::hypot(at.x - spot.x, at.y - spot.y) <= ROLL_SNAP_DISTANCE)
+                return room_place(spot, size);
+        return room;
+    }
+
+    // whether a press `distance` px from a hit's centre takes its rim (its loudness) rather than its body (its place)
+    static bool on_rim(double distance, double hit_radius) { return distance > ROLL_HIT_BODY_SHARE * hit_radius; }
+
+    // the inverse: the (x, y) of a hit of `size` whose circle's centre is at `place` (kept within its room)
+    static RollPoint room_place(FieldPoint place, double size)
+    {
+        const double room = std::max(1e-9, 1.0 - hit_fraction(size));
+        return {std::clamp(place.x / room, -1.0, 1.0), std::clamp(place.y / room, -1.0, 1.0)};
     }
 
     // where a hit drawn at (x, y) (in the field's radius) sits, so that its circle stays inside the field's

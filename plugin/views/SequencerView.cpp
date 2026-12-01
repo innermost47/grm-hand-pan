@@ -262,6 +262,19 @@ juce::Point<float> SequencerView::hit_point(int hit) const
 	return { (float)(c.x + roll_area_.getX()), (float)(c.y + roll_area_.getY()) };
 }
 
+juce::Point<float> SequencerView::hit_rim_point(int hit) const
+{
+	const PatternHit& h = processor_.pattern().hits[(size_t)hit];
+	const float radius = (float)geometry().hit_radius(column_of(h.field), h.size);
+	return hit_point(hit) + juce::Point<float>(0.85f * radius, 0.0f);
+}
+
+juce::Point<float> SequencerView::field_spot(int step, int field, FieldPoint place) const
+{
+	const float radius = (float)geometry().radius(column_of(field));
+	return field_point(step, field) + juce::Point<float>((float)place.x * radius, (float)place.y * radius);
+}
+
 juce::Point<float> SequencerView::gutter_point(int step) const
 {
 	return { left_gutter_.toFloat().getCentreX(), (float)(roll_area_.getY() + geometry().row_y(step)) };
@@ -291,10 +304,19 @@ int SequencerView::hit_under(RollPoint point) const
 			continue;
 		const int column = column_of(h.field);
 		const RollPoint c = geo.hit_centre(h.step, column, h.x, h.y, h.size);
-		if (std::hypot(point.x - c.x, point.y - c.y) <= geo.hit_radius(column, h.size))
+		if (std::hypot(point.x - c.x, point.y - c.y) <= geo.hit_radius(column, h.size) + ROLL_HIT_RIM_MARGIN)
 			return i;
 	}
 	return -1;
+}
+
+bool SequencerView::on_rim(int hit, RollPoint point) const
+{
+	const PatternHit& h = processor_.pattern().hits[(size_t)hit];
+	const RollGeometry geo = geometry();
+	const int column = column_of(h.field);
+	const RollPoint c = geo.hit_centre(h.step, column, h.x, h.y, h.size);
+	return RollGeometry::on_rim(std::hypot(point.x - c.x, point.y - c.y), geo.hit_radius(column, h.size));
 }
 
 bool SequencerView::field_under(RollPoint point, int& step, int& field) const
@@ -355,7 +377,8 @@ void SequencerView::hear(const PatternHit& hit)
 	if (processor_.transport().shown_playing() || hit.field < 0 || hit.field >= (int)processor_.notes().size() ||
 		hit.kind == HitKind::rest)
 		return;
-	processor_.audition(processor_.notes()[(size_t)hit.field], PatternCompiler::hit_velocity(hit.size), { hit.x, hit.y });
+	processor_.audition(processor_.notes()[(size_t)hit.field], PatternCompiler::hit_velocity(hit.size),
+		RollGeometry::field_place(hit.x, hit.y, hit.size));
 }
 
 void SequencerView::select_bar(int bar, bool add)
@@ -505,13 +528,15 @@ void SequencerView::show_hand_menu()
 
 // ------------------------------------------------------------------ gestures
 
-void SequencerView::add_hit(RollPoint point, int step, int field)
+void SequencerView::add_hit(RollPoint point, int step, int field, HitKind kind)
 {
 	PatternHit added;
 	added.step = step;
 	added.field = field;
 	added.size = HIT_SIZE_DEFAULT;
-	const RollPoint place = geometry().place_on_field(step, column_of(field), point, added.size);
+	added.kind = kind;
+	const RollPoint place =
+		RollGeometry::snapped(geometry().place_on_field(step, column_of(field), point, added.size), added.size);
 	added.x = place.x;
 	added.y = place.y;
 	Pattern p = processor_.pattern();
@@ -522,8 +547,43 @@ void SequencerView::add_hit(RollPoint point, int step, int field)
 	select_only(index);
 	anchor_ = index;
 	drag_base_ = p;
-	drag_ = Drag::size; // a drag up or down sets how loud
+	// a strike: a drag up or down sets how loud; a finger laid: a drag places it
+	drag_ = kind == HitKind::rest ? Drag::move : Drag::size;
 	hear(added);
+}
+
+void SequencerView::mouseMove(const juce::MouseEvent& event)
+{
+	const RollPoint point = roll_point(event.position);
+	const int hit = left_gutter_.toFloat().contains(event.position) ? -1 : hit_under(point);
+	if (left_gutter_.toFloat().contains(event.position))
+		setMouseCursor(juce::MouseCursor::PointingHandCursor); // a bar to select
+	else if (hit >= 0)
+		setMouseCursor(on_rim(hit, point) ? juce::MouseCursor::UpDownResizeCursor : juce::MouseCursor::DraggingHandCursor);
+	else
+		setMouseCursor(juce::MouseCursor::NormalCursor);
+}
+
+juce::String SequencerView::getTooltip()
+{
+	const RollPoint point = roll_point(getMouseXYRelative().toFloat());
+	int step = 0, field = 0;
+	if (hit_under(point) >= 0 || !field_under(point, step, field))
+		return {};
+	const RollGeometry geo = geometry();
+	const int column = column_of(field);
+	const RollPoint c = geo.centre(step, column);
+	const double r = geo.radius(column);
+	const FieldPoint at{ (point.x - c.x) / r, (point.y - c.y) / r };
+	const FieldPoint o = FieldShapes::octave_antinode(), p = FieldShapes::fifth_antinode();
+	const auto near = [&](FieldPoint spot) { return std::hypot(std::fabs(at.x) - spot.x, std::fabs(at.y) - spot.y) <= ROLL_SNAP_DISTANCE; };
+	if (near({}))
+		return "D: the fundamental's sweet spot";
+	if (near(o))
+		return "O: the octave rings louder here; a finger laid here damps it (Alt + click)";
+	if (near(p))
+		return "P: the fifth rings louder here; a finger laid here damps it (Alt + click)";
+	return {};
 }
 
 void SequencerView::mouseDown(const juce::MouseEvent& event)
@@ -566,8 +626,13 @@ void SequencerView::mouseDown(const juce::MouseEvent& event)
 		{
 			if (!is_selected(hit))
 				select_only(hit);
-			drag_ = Drag::size;
+			drag_ = on_rim(hit, point) ? Drag::size : Drag::move; // its rim: how loud; its body: where
 		}
+		return;
+	}
+	if (event.mods.isAltDown() && on_field) // a finger laid, without a strike
+	{
+		add_hit(point, step, field, HitKind::rest);
 		return;
 	}
 	if (event.mods.isCommandDown())
@@ -595,7 +660,9 @@ void SequencerView::drag_move(RollPoint point)
 	const PatternHit& from = drag_base_.hits[(size_t)anchor_];
 	const bool single = selection_.size() == 1;
 	const int column = column_of(single ? field : from.field);
-	const RollPoint place = geometry().place_on_field(step, column, point, from.size);
+	RollPoint place = geometry().place_on_field(step, column, point, from.size);
+	if (single)
+		place = RollGeometry::snapped(place, from.size); // onto a sweet spot it comes close to
 	Pattern p;
 	if (PatternEditor::move(p, drag_base_, selection_, step - from.step, single ? field : -1, place.x - from.x,
 		place.y - from.y))
@@ -637,7 +704,7 @@ void SequencerView::mouseUp(const juce::MouseEvent& event)
 	if (drag_ == Drag::size && anchor_ >= 0 && anchor_ < (int)hits.size() &&
 		hits[(size_t)anchor_].size != drag_base_.hits[(size_t)anchor_].size)
 		hear(hits[(size_t)anchor_]); // its new loudness
-	if (drag_ == Drag::move && !event.mouseWasDraggedSinceMouseDown())
+	if (drag_ == Drag::move && event.mods.isCommandDown() && !event.mouseWasDraggedSinceMouseDown() && anchor_ >= 0)
 		toggle(anchor_);
 	if (drag_ == Drag::rectangle && event.mouseWasDraggedSinceMouseDown())
 	{
@@ -790,7 +857,26 @@ void SequencerView::paint_fields(juce::Graphics& g, const RollGeometry& geo, Ste
 			g.fillEllipse(area);
 			g.setColour(ring);
 			g.drawEllipse(area, width);
+			paint_sweet_spots(g, geo.centre(s, column), geo.radius(column));
 		}
+	}
+}
+
+// a field's sweet spots, faint: 'D' a dot in the middle, 'O' a dash on each side along the long axis (the octave), 'P'
+// one above and below across it (the fifth); left out on circles too small to hold them
+void SequencerView::paint_sweet_spots(juce::Graphics& g, RollPoint centre, double radius) const
+{
+	if (radius < ROLL_ZONE_MIN_RADIUS)
+		return;
+	const float cx = (float)centre.x, cy = (float)centre.y, r = (float)radius;
+	const float half = 0.5f * (float)ROLL_ZONE_MARK * r;
+	const float o = (float)FieldShapes::octave_antinode().x * r, p = (float)FieldShapes::fifth_antinode().y * r;
+	g.setColour(colour(COLORS.text_dim).withAlpha(OPACITY.faint));
+	g.fillEllipse(juce::Rectangle<float>(2.0f * BORDERS.ring, 2.0f * BORDERS.ring).withCentre({ cx, cy }));
+	for (const float side : { -1.0f, 1.0f })
+	{
+		g.drawLine(cx + side * o - half, cy, cx + side * o + half, cy, BORDERS.ring);
+		g.drawLine(cx, cy + side * p - half, cx, cy + side * p + half, BORDERS.ring);
 	}
 }
 

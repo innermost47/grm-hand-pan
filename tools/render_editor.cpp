@@ -24,6 +24,8 @@ grmh::Pattern demo_pattern()
         h.kind = kind;
         return h;
     };
+    const grmh::RollPoint on_o = grmh::RollGeometry::room_place(grmh::FieldShapes::octave_antinode(), 0.3);
+    const grmh::RollPoint on_p = grmh::RollGeometry::room_place(grmh::FieldShapes::fifth_antinode(), 0.3);
     // fields: 0 D3 (ding), 1 A3, 2 Bb3, 3 C4, 4 D4, 5 E4, 6 F4, 7 G4, 8 A4
     p.hits = {hit(0, 0, 0.9, 0.0, 0.0),   hit(2, 4, 0.4, -0.3, 0.2), hit(3, 6, 0.3, 0.2, -0.3),
               hit(4, 1, 0.6, 0.3, 0.1),   hit(6, 5, 0.5, 0.0, 0.3),  hit(7, 0, 0.15, -0.5, 0.5),
@@ -31,8 +33,8 @@ grmh::Pattern demo_pattern()
               hit(12, 5, 0.9, 0.0, 0.0),  hit(12, 5, 0.3, 0.5, -0.4), // a flam
               hit(14, 8, 0.45, 0.2, 0.3), hit(15, 2, 0.2, -0.4, -0.2),
               hit(13, 6, 0.6, 0.0, 0.0, grmh::HitKind::muted), // the finger stays
-              hit(9, 4, 0.5, 0.45, 0.0, grmh::HitKind::rest),  // a finger on 'O'...
-              hit(9, 4, 0.7, 0.0, 0.45)};                       // ...the other strikes 'P': a harmonic
+              hit(9, 4, 0.3, on_o.x, on_o.y, grmh::HitKind::rest), // a finger on 'O'...
+              hit(9, 4, 0.3, on_p.x, on_p.y)};                     // ...the other strikes 'P': a harmonic
     return p;
 }
 

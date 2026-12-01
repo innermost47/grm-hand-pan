@@ -8,6 +8,7 @@
 
 #include "../constants/plugin.hpp"
 #include "../constants/sizes.hpp"
+#include "../core/pattern_compiler.hpp"
 #include "../core/pattern_editor.hpp"
 #include "../plugin/HandPanEditor.h"
 #include "support/test_report.hpp"
@@ -143,8 +144,20 @@ void check_drawing(test::TestReport& report, HandPanProcessor& processor, Sequen
     report.expect(hits().size() == 2 && hits()[1].size > 0.9, "a hit drawn with a drag up: loud");
 
     const double before = hits()[0].size;
-    drag(roll, roll.hit_point(0), roll.hit_point(0) + juce::Point<float>(0.0f, 40.0f));
-    report.expect(hits()[0].size < before && hits().size() == 2, "a drag down on a hit: softer, at any time");
+    const auto rim = roll.hit_rim_point(0);
+    drag(roll, rim, rim + juce::Point<float>(0.0f, 40.0f));
+    report.expect(hits()[0].size < before && hits().size() == 2 && hits()[0].step == 0,
+                  "a hit taken by its rim, dragged down: softer, at any time, and still in place");
+
+    // ticket 15: taken by its body, a hit moves (and comes onto a sweet spot it nears)
+    const PatternHit kept = hits()[0];
+    drag(roll, roll.hit_point(0), roll.field_point(1, 5));
+    report.expect(hits()[0].step == 1 && hits()[0].field == 5 && hits()[0].size == kept.size,
+                  "a hit taken by its body, dragged: moved a step, its loudness kept");
+    report.expect(std::fabs(hits()[0].x) < 1e-12 && std::fabs(hits()[0].y) < 1e-12,
+                  "dropped near the middle of its field: on 'D'");
+    drag(roll, roll.hit_point(0), roll.field_point(0, 5));
+    report.expect(hits()[0].step == 0 && hits()[0].field == 5, "and back");
 
     click(roll, roll.hit_point(1), COMMAND);
     report.expect(roll.selection().size() == 2, "Ctrl + click on a hit: added to the selection");
@@ -186,6 +199,18 @@ void check_drawing(test::TestReport& report, HandPanProcessor& processor, Sequen
     report.expect(hits().size() == 4, "Clear with a hit selected: that hit");
     roll.clear();
     report.expect(hits().empty(), "Clear with nothing selected: the whole pattern");
+
+    // ticket 15: Alt + click lays a finger without striking, onto 'O' when close to it; a tooltip names the spot
+    const juce::ModifierKeys ALT{juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::altModifier};
+    const FieldPoint o = FieldShapes::octave_antinode();
+    click(roll, roll.field_spot(3, 4, {o.x + 0.03, 0.02}), ALT);
+    const auto compiled = PatternCompiler::compile(processor.pattern(), processor.notes(), PlayerHands{});
+    const bool on_o = compiled.size() == 2 && compiled[1].kind == TouchKind::rest &&
+                      std::hypot(compiled[1].point.x - o.x, compiled[1].point.y - o.y) < 1e-9;
+    report.expect(hits().size() == 1 && hits()[0].kind == HitKind::rest && hits()[0].step == 3 &&
+                      hits()[0].field == 4 && on_o,
+                  "Alt + click near 'O': a finger laid there, no strike, exactly on 'O' as heard");
+    roll.clear();
     check_bar_copy(report, processor, roll);
 }
 
