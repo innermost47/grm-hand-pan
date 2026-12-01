@@ -59,6 +59,14 @@ then plays. A loader under its name turns while the instrument is being solved.
   rectangle, Ctrl + click adds a strike to the selection; a double-click removes one; a right click chooses its hand.
   Two strikes on one field at one step are a **flam**; a third strike at a step is refused: a player has two hands.
   The usual shortcuts work: Ctrl + A, C, X, V, D (clone), Z, Shift + Z or Y, Delete, Escape.
+- **Where you strike counts**: the middle of a field (its dome's apex) is the sweet spot of the fundamental; towards
+  its left and right the octave rings louder, towards its top and bottom the fifth.
+- **Playing gestures** (right click): a **muted** strike leaves the finger on the field (a bar across the strike); a
+  **finger laid** without striking (a hollow ring) damps the field where it lies. A finger laid on one side while the
+  other hand strikes the top is a **harmonic**: the octave is damped, the fifth sings. A finger stays until its field
+  is touched again.
+- **Bars**: click a bar's number to select it whole (Ctrl + click for more), then copy it, paste it into every bar
+  selected, or clone it bar after bar (Ctrl + D again and again). The wheel and the touchpad move a bar at a time.
 - **Two hands**: each strike is played by the hand of its side, the fields in the middle in turn, pink for the right
   hand, blue for the left; a left-hander's switch mirrors the roll.
 - **Patterns**, on the left: four banks (A to D) of sixteen patterns, each with its name, its time signature and its
@@ -71,8 +79,9 @@ then plays. A loader under its name turns while the instrument is being solved.
   silent). Switched to **Keys play patterns**, the 64 keys from C1 (middle C = C3) play the 64 patterns, bank after
   bank, each from the next bar line while its key is held.
 - **Export**: the pattern being edited, or the song, to a 24-bit stereo WAV file.
-- **Settings**: the volume (V), the stereo width (W), the instrument **on the lap** (on by default), the tempo (in
-  the standalone; in a host, the host's). **Space** plays and stops.
+- **Settings**: the volume (V), the stereo width (W), the instrument's mistuning (M: 100 % as measured on real
+  handpans, 0 % every overtone on its ratio, up to 300 %), the instrument **on the lap** (on by default), the tempo
+  (in the standalone; in a host, the host's). **Space** plays and stops.
 
 Everything (patterns, song, hands) is saved with your project.
 
@@ -82,15 +91,16 @@ Everything (patterns, song, hands) is saved with your project.
 | ------------------------------------------------------------------------------ | ----- |
 | Tone fields: tuned and untuned modes, their losses, their radiation            | done  |
 | The cavity's air mode (Helmholtz) and the Gu                                   | done  |
-| The fingertip strike: a pulp that hardens as it is pressed                     | done  |
-| How a strike excites each mode, calibrated on recorded notes                   | done  |
+| The fingertip strike: its impact on a pulp that hardens as it is pressed       | done  |
+| How a strike excites each mode, calibrated on recorded notes, where it lands   | done  |
+| A finger laid on a field: muted notes, harmonics                               | done  |
 | Sympathetic fields: neighbours that sing and beat                              | done  |
 | The finger's click above the modes (plate theory)                              | done  |
 | Stereo: each field heard from where it sits on the instrument                  | done  |
 | VST3 / standalone plugin, MIDI notes or patterns                               | done  |
 | The Hand Pan Roll: sequencer, two hands, flams, patterns, arranger, WAV export | done  |
 | A sharper finger attack, matched to finger recordings                          | next  |
-| Other scales, playing gestures (palm, muted, harmonics), the room              | later |
+| Other scales, other gestures (palm, slap, the shell), the room                 | later |
 
 ## How it sounds the way it does
 
@@ -110,10 +120,15 @@ something changes, never in the audio callback; their results are plain data tha
   mode (85 Hz played free, 74 Hz on the lap) and the published size of the vessel, and solves the effective neck of
   the Gu and the losses it radiates. The ding pushes air into the cavity; the plug of air in the Gu answers.
 - **The strike**: a fingertip lands on its pulp, which is soft at first and hardens as it is pressed (measured by
-  MRI). A faster finger presses harder for a shorter time: a loud note is brighter. The finger keeps 19 % of the
-  energy and bounces back.
+  MRI), and the impact is followed in time, sample by sample. A faster finger presses harder for a shorter time: a
+  loud note is brighter. The finger keeps 19 % of the energy and bounces back.
 - **Which modes a strike excites** at the sweet spot is solved from recorded notes: the octave and the fifth well,
-  the untuned modes about 30 dB less than if a strike excited every mode alike.
+  the untuned modes about 30 dB less than if a strike excited every mode alike. Away from the sweet spot, each mode
+  is excited as much as it moves there: the octave up to 5 dB louder on its antinodes, the fifth up to 7 dB, as
+  measured on a real field.
+- **A finger laid on a field** follows the steel; its pulp loses most of the energy it takes at each vibration, so a
+  mode whose antinode is under the finger dies fast, and a mode with a nodal line there rings on: a muted note, or a
+  harmonic.
 - **Sympathy**: modes of different fields exchange their energy (a D3's octave sets the D4 ringing, its fifth the
   A4), at a coupling rate solved from two measurements: how long a coupled mode takes to rise, and how much energy
   free neighbours add to a strike. Each instrument has its own small mistuning, drawn from measured beatings, so
@@ -233,6 +248,10 @@ error before it was kept.
 | `mode_participation` | the calibrated instrument against the recorded notes                                                                                              |
 | `sympathetic_fields` | energy kept by the exchange, the coupling against its measurements, the beatings                                                                  |
 | `finger_click`       | the contact pulse, Newton over a baffle, the click left to the modes below them, louder is brighter                                               |
+| `pulp_impact`        | the finger's impact in time: the strike's momentum, a faster finger harder, shorter and brighter                                                  |
+| `strike_placement`   | the modes' shapes, the octave and the fifth louder on their antinodes, the place drawn reaching the engine                                        |
+| `resting_finger`     | the modal masses, a muted note, a harmonic, a finger lifted, the gestures compiled in order                                                       |
+| `wheel_gestures`     | a touchpad's swipe a bar, however hard, swipes in a row each taken                                                                                |
 | `field_layout`       | where the fields sit and sound, constant-power stereo gains                                                                                       |
 | `pattern_sequencer`  | the grid, a circle as a velocity, the two hands, the weak hand, flams, the loop whatever the host's blocks                                        |
 | `transport_clock`    | the host's clock or the plugin's own (play, pause, stop), the strikes of a block, bar.beat.step                                                   |
@@ -265,7 +284,8 @@ error before it was kept.
   551-560 (2007).
 - D. Wessel, A. Morrison, T. D. Rossing, "Sound of the HANG", Proc. Mtgs. Acoust. 4, 035002 (2008).
 - E. Alon, "Analysis and synthesis of the handpan sound", MSc by research, University of York (2015): the decay times,
-  mode levels, beatings and coupling measurements this model is solved against.
+  mode levels, beatings and coupling measurements this model is solved against, and the sweet spots 'D', 'O' and
+  'P' of a field with what striking each does to the octave and the fifth.
 - PANArt, the Hang book and the Hang Urgu product page (the air mode, the vessel's size).
 - A. W. Leissa, "Vibration of plates", NASA SP-160 (1969). L. E. Kinsler, A. R. Frey et al., "Fundamentals of
   Acoustics" (2000). EN 1993-1-1 and EN 1991-1-1 (structural steel).
@@ -274,7 +294,7 @@ error before it was kept.
   characteristics during voluntary tapping", J. Biomech. (2003), and "Finger joint impedance during tapping on a
   computer keyswitch" (2004). P. L. Kuo et al., "Finger joint coordination during tapping", J. Biomech. (2006).
 - J. Dallard, "Modélisation du doigt dans un contexte de manipulation fine", PhD thesis, Université Claude Bernard
-  Lyon 1 (2016): the fingertip pulp measured by MRI.
+  Lyon 1 (2016): the fingertip pulp measured by MRI, its deflection at 2 N and 4 N.
 - C. Xu, "Modal Synthesis of the Handpan Sound", MUMT 307, McGill University (2022): the recorded notes the strike is
   calibrated on (their levels are in `constants/recordings.hpp`; the recordings themselves are not redistributed).
 - Petersen et al., "Grip strength and hand dominance: challenging the 10% rule", Am. J. Occup. Ther. (1989). Fujii et
