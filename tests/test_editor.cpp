@@ -432,6 +432,32 @@ int main()
     roll.scroll_bars(-5);
     report.expect(roll.target_step() == 0.0, "never under the first bar");
 
+    // ticket 14: a touchpad's swipe as Windows sends it, dozens of small events all called notches (isSmooth false),
+    // on a four-bar pattern: one bar, not the last one
+    Pattern four_bars = processor.pattern();
+    four_bars.bars = 4;
+    processor.set_pattern(four_bars);
+    roll.refresh();
+    const auto swipe = [&](float delta)
+    {
+        juce::MouseWheelDetails wheel{};
+        wheel.isSmooth = false;
+        for (int i = 0; i < 40; ++i)
+        {
+            wheel.deltaY = delta;
+            roll.mouseWheelMove(mouse(roll, roll.field_point(0, 0), roll.field_point(0, 0), LEFT, false), wheel);
+            juce::Thread::sleep(5);
+        }
+    };
+    swipe(0.03f);
+    report.expect(roll.target_step() == per_bar, "a touchpad's swipe called notches (Windows): one bar, not the last");
+    juce::Thread::sleep(200);
+    swipe(0.03f);
+    report.expect(roll.target_step() == 2 * per_bar, "another swipe after a pause: the next bar");
+    juce::Thread::sleep(200);
+    swipe(-0.03f);
+    report.expect(roll.target_step() == per_bar, "a swipe down: a bar down");
+
     // a hit glows when its step plays, then fades
     Pattern lit;
     PatternHit first;

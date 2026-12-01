@@ -128,14 +128,9 @@ void SequencerView::scroll_bars(int bars)
 
 void SequencerView::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
 {
+	// every event through the gestures, whatever the platform calls it: Windows and X11 report a touchpad's scroll as
+	// notches (isSmooth false), so a notch cannot be told from a touchpad's slice; a burst is a gesture, a bar
 	const float delta = wheel.isReversed ? -wheel.deltaY : wheel.deltaY;
-	if (delta == 0.0f)
-		return;
-	if (!wheel.isSmooth) // a mouse's notch: a bar each
-	{
-		scroll_bars(delta > 0.0f ? 1 : -1);
-		return;
-	}
 	scroll_bars(wheel_.feed(delta, juce::Time::getMillisecondCounterHiRes()));
 }
 

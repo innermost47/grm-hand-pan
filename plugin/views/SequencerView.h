@@ -7,7 +7,8 @@
 // then fades. The lines of the bar's first beat, of the beats and of the off-beats stand out, to read the rhythm. On
 // the left the bars and beats, on the right a LED a step (vermilion: the step playing); under the arcs the fields'
 // names; above, the editing buttons and the left-hander's switch (the roll mirrored). The wheel scrolls through the
-// bars, a bar a notch or a touchpad's swipe, however hard (core/wheel_gestures.hpp); while playing the view follows
+// bars, a bar a gesture however hard: a touchpad's swipe, a wheel spun in one go, or each notch turned slowly
+// (core/wheel_gestures.hpp); while playing the view follows
 // the playhead. What moves is refreshed at the screen's rhythm (VBlankAttachment).
 //
 // Drawing (Anthony, 26/11/2026): a click on a field puts a hit there, a drag up or down sets how loud; a drag on a hit

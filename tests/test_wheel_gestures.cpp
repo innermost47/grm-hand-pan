@@ -102,5 +102,18 @@ int main()
         WheelGestures wheel;
         report.expect(bars(wheel, {0.01, 0.01}, time_ms) == 0, "a touch, under the threshold: nothing");
     }
+    {
+        // ticket 14: a mouse's notches (0.234 in JUCE's units on Windows), spun in one go or turned one by one
+        constexpr double NOTCH = 60.0 / 256.0;
+        WheelGestures wheel;
+        report.expect(bars(wheel, std::vector<double>(8, NOTCH), time_ms) == 1, "a wheel spun in one go: one bar");
+        int slow = 0;
+        for (int i = 0; i < 3; ++i)
+        {
+            time_ms += 2.0 * WHEEL_GESTURE_GAP_MS;
+            slow += wheel.feed(NOTCH, time_ms);
+        }
+        report.expect(slow == 3, "three notches turned one by one: three bars");
+    }
     return report.finish();
 }
