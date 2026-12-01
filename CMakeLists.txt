@@ -52,6 +52,7 @@ if(GRMH_BUILD_TESTS)
     grmh_add_core_test(test_arrangement arrangement)
     grmh_add_core_test(test_wheel_gestures wheel_gestures)
     grmh_add_core_test(test_strike_placement strike_placement)
+    grmh_add_core_test(test_pulp_impact pulp_impact)
 endif()
 
 if(GRMH_BUILD_TOOLS)

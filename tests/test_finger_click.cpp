@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Anthony Charretier
 //
-// The finger on the steel: each pulse lasts its contact and carries the strike's impulse, its pressure is Newton's
+// The finger on the steel: each pulse lasts its impact and carries the strike's impulse, its pressure is Newton's
 // over a baffle, heard above the field's modes only; a harder strike clicks shorter, louder and brighter, and a fast
 // roll loses no strike.
 #include <algorithm>
@@ -20,10 +20,11 @@ namespace
 constexpr double RATE = 48000.0;
 
 // the force of one pulse the listener hears, sample by sample, until it ends (no residual: the whole force)
-std::vector<double> pulse(int length, double peak, const FieldSound* field = nullptr)
+std::vector<double> pulse(const ContactSound& contact, int velocity, const FieldSound* field = nullptr)
 {
     FingerContacts contacts;
-    contacts.press(length, peak, field ? &field->click_residual : nullptr, field ? field->click_tail : 0);
+    contacts.press(contact.length[(size_t)velocity], &(*contact.impacts)[(size_t)velocity],
+                   field ? &field->click_residual : nullptr, field ? field->click_tail : 0);
     std::vector<double> force;
     while (!contacts.idle())
         force.push_back(contacts.step());
@@ -53,15 +54,17 @@ void check_pulse(test::TestReport& report, const ContactSound& contact)
 {
     const int v = MIDI_VELOCITY_REFERENCE;
     const Strike& strike = strike_table()[(size_t)v];
-    const auto force = pulse(contact.length[(size_t)v], contact.peak_force[(size_t)v]);
+    const Impact& impact = impact_table()[(size_t)v];
+    const auto force = pulse(contact, v);
     double impulse = 0.0;
     for (const double f : force)
         impulse += f / RATE;
-    const double rounding = 1.0 / (RATE * strike.contact_time.value); // the contact is a whole number of samples
+    const double rounding = 1.0 / (RATE * impact.duration); // the contact is a whole number of samples
     report.expect((int)force.size() == contact.length[(size_t)v], "the pulp pushes for exactly its contact");
-    report.expect_near(force.size() / RATE, strike.contact_time.value, rounding, "the contact the strike network gives");
-    report.expect_near(peak_of(force), strike.peak_force.value, 1e-3, "the pulse peaks at the strike's force");
-    report.expect_near(impulse, strike.impulse.value, rounding, "the pulse carries the strike's impulse");
+    report.expect_near(force.size() / RATE, impact.duration, rounding, "the contact the impact on the pulp gives");
+    report.expect(peak_of(force) <= impact.peak_force * (1.0 + 1e-9) && peak_of(force) > 0.8 * impact.peak_force,
+                  "the pulse peaks at the impact's force (read between its points)");
+    report.expect(std::fabs(impulse / strike.impulse.value - 1.0) < 0.02, "the pulse carries the strike's impulse");
 }
 
 void check_click(test::TestReport& report, const SoundModel& sound, const Model& model)
@@ -78,14 +81,14 @@ void check_click(test::TestReport& report, const SoundModel& sound, const Model&
     const FieldSound& field = sound.fields[d4];
     const double f1 = model.fields()[d4].modes[0].frequency.value;
     const int v = MIDI_VELOCITY_REFERENCE;
-    const auto whole = pulse(sound.contact.length[v], sound.contact.peak_force[v]);
-    const auto residual = pulse(sound.contact.length[v], sound.contact.peak_force[v], &field);
+    const auto whole = pulse(sound.contact, v);
+    const auto residual = pulse(sound.contact, v, &field);
     report.expect(level(whole, f1) - level(residual, f1) > 30.0,
                   "at the fundamental, the click is left to the modes (more than 30 dB down)");
 
     const auto spl = [&](int velocity)
     {
-        const auto r = pulse(sound.contact.length[(size_t)velocity], sound.contact.peak_force[(size_t)velocity], &field);
+        const auto r = pulse(sound.contact, velocity, &field);
         return 20.0 * std::log10(sound.contact.click_gain * peak_of(r) * FULL_SCALE_PRESSURE / 20e-6);
     };
     std::printf("  D4 click at 1 m, above the modes: %.1f dB SPL soft (20), %.1f reference (64), %.1f loud (120)\n",
@@ -109,7 +112,7 @@ void check_roll(test::TestReport& report, const SoundModel& sound)
     FingerContacts contacts;
     for (int i = 0; i < 40; ++i)
     {
-        contacts.press(sound.contact.length[100], sound.contact.peak_force[100], &field.click_residual,
+        contacts.press(sound.contact.length[100], &(*sound.contact.impacts)[100], &field.click_residual,
                        field.click_tail);
         for (int n = 0; n < (int)(RATE / 1000); ++n)
             contacts.step();

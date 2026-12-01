@@ -39,8 +39,10 @@ public:
             return;
         voices_[(size_t)field].strike(midi_velocity, point);
         const FieldSound& struck = sound_->fields[(size_t)field];
-        contacts_.press(sound_->contact.length[(size_t)midi_velocity], sound_->contact.peak_force[(size_t)midi_velocity],
-                        &struck.click_residual, struck.click_tail, struck.left_gain, struck.right_gain);
+        if (sound_->contact.impacts != nullptr)
+            contacts_.press(sound_->contact.length[(size_t)midi_velocity],
+                            &(*sound_->contact.impacts)[(size_t)midi_velocity], &struck.click_residual,
+                            struck.click_tail, struck.left_gain, struck.right_gain);
     }
 
     // what a finger does to the field tuned to `note`: a strike (at a MIDI velocity), and later a finger laid or lifted

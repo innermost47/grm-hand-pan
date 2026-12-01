@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Anthony Charretier
 //
-// The strike of every MIDI velocity, solved once: a strike depends on the finger only, never on the settings.
+// The strike of every MIDI velocity, and its impact in time, solved once: a strike depends on the finger only, never
+// on the settings.
 #pragma once
 
 #include <array>
@@ -9,6 +10,7 @@
 
 #include "../constants/audio.hpp"
 #include "../models/core.hpp"
+#include "pulp_impact.hpp"
 #include "strike_network.hpp"
 
 namespace grmh
@@ -29,6 +31,19 @@ inline const std::array<Strike, MIDI_VELOCITIES>& strike_table()
         for (int velocity = 1; velocity < MIDI_VELOCITIES; ++velocity)
             strikes[(size_t)velocity] = solve_strike(fingertip_velocity(velocity));
         return strikes;
+    }();
+    return table;
+}
+
+// the impact of each of those strikes, followed in time on the pulp, solved on first use
+inline const std::array<Impact, MIDI_VELOCITIES>& impact_table()
+{
+    static const std::array<Impact, MIDI_VELOCITIES> table = []
+    {
+        std::array<Impact, MIDI_VELOCITIES> impacts{};
+        for (int velocity = 1; velocity < MIDI_VELOCITIES; ++velocity)
+            impacts[(size_t)velocity] = PulpImpact::simulate(strike_table()[(size_t)velocity]);
+        return impacts;
     }();
     return table;
 }

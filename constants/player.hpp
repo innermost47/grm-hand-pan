@@ -39,6 +39,11 @@ constexpr double PULP_CONTACT_MAX = 5.0e-3; // s
 constexpr double PULP_FORCE_RATIO = 2.0;
 constexpr double PULP_DEFLECTION_STEP_MIN = 0.17e-3; // m
 constexpr double PULP_DEFLECTION_STEP_MAX = 0.29e-3; // m
+// and how deep a pulp pressed at 2 N goes, from where it first touches [D16] (Table 4.6 and p. 73: 2.81 mm at 15
+// degrees, the five subjects whose deflection grows from 2 N to 4 N; 2.79 mm (SD 0.26) all seven): the scale a of
+// its exponential law, a = F / (exp(b d) - 1)
+constexpr double PULP_REFERENCE_FORCE = 2.0;                  // N
+constexpr double PULP_DEFLECTION_AT_REFERENCE_FORCE = 2.81e-3; // m
 
 // ---- the energy the pulp dissipates in a tap [J03]: the rest bounces back, e^2 = 1 - dissipated
 constexpr double PULP_ENERGY_DISSIPATED = 0.81;

@@ -67,29 +67,25 @@ public:
     const SoundModel& sound() const { return sound_; }
 
 private:
-    // the finger on the steel: each MIDI velocity's contact (the strike network's half-sine), and the pressure a force
-    // on the sheet radiates. Newton: the volume the sheet sweeps accelerates by F / rho_s whatever shape it vibrates
+    // the finger on the steel: each MIDI velocity's impact (core/pulp_impact.hpp), and the pressure a force on the
+    // sheet radiates. Newton: the volume the sheet sweeps accelerates by F / rho_s whatever shape it vibrates
     // in; at the click's wavelengths (above the modes, 11 cm and shorter) the 50 cm shell is a baffle:
     // p = rho0 F / (2 pi r rho_s) [KF00]. Each field hears it through its residual (FieldSound::click_residual).
     static ContactSound contact_sound(double air_density, double sample_rate)
     {
         ContactSound contact;
-        const auto& strikes = strike_table();
+        contact.impacts = &impact_table();
         for (int velocity = 1; velocity < MIDI_VELOCITIES; ++velocity)
-        {
-            const Strike& strike = strikes[(size_t)velocity];
             contact.length[(size_t)velocity] =
-                std::max(1, static_cast<int>(std::lround(strike.contact_time.value * sample_rate)));
-            contact.peak_force[(size_t)velocity] = strike.peak_force.value;
-        }
+                std::max(1, static_cast<int>(std::lround((*contact.impacts)[(size_t)velocity].duration * sample_rate)));
         const double surface_density = STEEL_DENSITY.value * SHELL_THICKNESS.value;
         contact.click_gain = air_density / (2.0 * PI * LISTENING_DISTANCE * surface_density) / FULL_SCALE_PRESSURE;
         return contact;
     }
 
     // a field ready to play: each mode's rotation per sample, the air it moves (the field's area times its radiation
-    // factor), and the velocity each MIDI velocity's strike gives it (u = w J S(f) / M: the strike's impulse at the
-    // mode's frequency, over the field's mass, times the mode's participation w at the sweet spot)
+    // factor), and the velocity each MIDI velocity's strike gives it (u = w J S(f) / M: the impact's spectrum at the
+    // mode's frequency times its impulse, over the field's mass, times the mode's participation w at the sweet spot)
     static FieldSound field_sound(int note, const ToneField& field, double speed_of_sound,
                                   const Participation& participation, double sample_rate)
     {
@@ -105,6 +101,7 @@ private:
         sound.click_tail = static_cast<int>(std::ceil(4.0 * sample_rate / highest));
         const double mass = STEEL_DENSITY.value * SHELL_THICKNESS.value * sound.area;
         const auto& strikes = strike_table();
+        const auto& impacts = impact_table();
         for (size_t m = 0; m < field.modes.size(); ++m)
         {
             const double frequency = field.modes[m].frequency.value;
@@ -120,8 +117,10 @@ private:
             for (int velocity = 1; velocity < MIDI_VELOCITIES; ++velocity)
             {
                 const Strike& strike = strikes[(size_t)velocity];
-                mode.strike_velocity[(size_t)velocity] = participation.of_mode(m) * strike.impulse.value *
-                                                         expected_strike_spectrum(frequency, strike.contact_time) / mass;
+                mode.strike_velocity[(size_t)velocity] =
+                    participation.of_mode(m) * strike.impulse.value *
+                    PulpImpact::expected_spectrum(impacts[(size_t)velocity], frequency, strike.contact_time.spread) /
+                    mass;
             }
         }
         return sound;

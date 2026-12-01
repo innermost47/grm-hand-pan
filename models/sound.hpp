@@ -73,14 +73,15 @@ struct CavitySound
     double quality_factor = 0.0;
 };
 
-// the finger on the steel, ready to play: for each MIDI velocity, how long the pulp pushes and how hard (a half-sine
-// force pulse), and the pressure that force radiates at the listener per newton (full scale): the sheet's volume
-// accelerates by F / rho_s, a baffled source, p = rho0 F / (2 pi r rho_s)
+// the finger on the steel, ready to play: for each MIDI velocity, how long the pulp pushes (samples) and the force it
+// pushes with (the impacts, solved once for the whole program and never freed: a pulse may read them while a newer
+// model replaces this one), and the pressure that force radiates at the listener per newton (full scale): the sheet's
+// volume accelerates by F / rho_s, a baffled source, p = rho0 F / (2 pi r rho_s)
 struct ContactSound
 {
-    std::array<int, MIDI_VELOCITIES> length{};        // samples
-    std::array<double, MIDI_VELOCITIES> peak_force{}; // N
-    double click_gain = 0.0;                          // full scale per newton
+    std::array<int, MIDI_VELOCITIES> length{}; // samples
+    const std::array<Impact, MIDI_VELOCITIES>* impacts = nullptr;
+    double click_gain = 0.0; // full scale per newton
 };
 
 // everything the audio thread needs, solved off it

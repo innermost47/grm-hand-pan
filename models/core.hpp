@@ -136,6 +136,16 @@ struct Strike
     Measured pulp_hardening;   // 1/m, b in k = b F: how much stiffer the pulp gets per newton
 };
 
+// the force of one strike on the steel over its contact (core/pulp_impact.hpp): the mean force over each of
+// IMPACT_POINTS equal stretches of the contact
+constexpr int IMPACT_POINTS = 256;
+struct Impact
+{
+    double duration = 0.0;   // s, from the first touch to the pulp leaving the steel
+    double peak_force = 0.0; // N, at the deepest point
+    std::array<double, IMPACT_POINTS> force{}; // N
+};
+
 // what the cavity gives the sound: the air mode (Helmholtz), driven by the volume the ding pushes into the cavity
 struct Cavity
 {
