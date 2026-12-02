@@ -44,14 +44,14 @@ inline grm::Measurement coupled_onset()
 // solved with, before the energy gain joins it
 inline double onset_coupling_rate() { return PI / (2.0 * coupled_onset().value); }
 
-// a D4 strike on a D Kurd, with its neighbours and alone, the instrument mistuned by `mistuning_spread`: the fields are
-// solved once, the coupling rate changes only which modes exchange and how fast
+// a D4 strike on a D Kurd, with its neighbours and alone, the instrument mistuned by `spread`: the fields are solved
+// once, the coupling rate changes only which modes exchange and how fast
 class SympathyProbe
 {
 public:
-    explicit SympathyProbe(double mistuning_spread = mistuning_spread(onset_coupling_rate()))
+    explicit SympathyProbe(double spread = mistuning_spread(onset_coupling_rate()))
     {
-        const Calibration calibration{participation(), 0.0, mistuning_spread};
+        const Calibration calibration{participation(), 0.0, spread};
         Settings all, alone;
         all.notes.assign(D_KURD.begin(), D_KURD.end());
         alone.notes = {SYMPATHY_PROBE_NOTE};
