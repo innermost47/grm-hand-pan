@@ -11,9 +11,9 @@ filter tuned by ear. Free software under the AGPL-3.0.
 
 [![Watch the GRM Hand Pan demo on YouTube](https://img.youtube.com/vi/K8vk2t-FpjY/maxresdefault.jpg)](https://www.youtube.com/watch?v=K8vk2t-FpjY)
 
-A D Kurd handpan in a VST3 / standalone plugin (JUCE), with its own sequencer, the **Hand Pan Roll**: draw strikes
-on the instrument's fields, two hands at a time, and play them in patterns and songs. Or play it from MIDI. It is
-still a young instrument (version 0.1): one scale, one way of striking.
+A handpan in seven scales in a VST3 / standalone plugin (JUCE), with its own sequencer, the **Hand Pan Roll**: draw
+strikes on the instrument's fields, two hands at a time, where you want them to ring, muted or as harmonics, and play
+them in patterns and songs. Or play it from MIDI. It is still a young instrument (version 0.2).
 
 ## The GRM family
 
@@ -46,7 +46,15 @@ Builds for **Windows** and **Linux** (VST3 and standalone) are attached to each
 - **Linux**: copy the `GRM Hand Pan.vst3` folder to `~/.vst3`, or run the standalone `GRM Hand Pan`.
 
 The first time it loads, the instrument calibrates itself on its measurements: it stays silent for about 15 seconds,
-then plays. A loader under its name turns while the instrument is being solved.
+then plays. A loader under its name turns while the instrument is being solved. When a newer version is out, the
+plugin says so once, in a dialog (it asks GitHub for its latest release; "Don't ask me again" is remembered).
+
+### Scales
+
+**D Kurd** (D3 / A3 Bb3 C4 D4 E4 F4 G4 A4, by default), **D Celtic minor (Amara)**, **F Pygmy**, **D Hijaz**,
+**D Integral**, **D Mixolydian** and **C Aegean**, chosen in the top bar. Each is spelled as a maker publishes it
+(the sources are in `constants/scales.hpp`); the notes under the shell some makers add are not modelled yet. A
+pattern keeps its fields when the scale changes.
 
 ### The Hand Pan Roll
 
@@ -54,10 +62,10 @@ then plays. A loader under its name turns while the instrument is being solved.
   in an arc, the ding in the middle, the others alternating right and left as the scale rises. The lines of the bar's
   first beat, of the beats and of the off-beats stand out; the step playing lights its LED, and the notes that play
   glow.
-- **Drawing**: click a field to put a strike there, and drag up or down to set how hard; drag a strike to make it
-  louder or softer at any time. Ctrl + drag moves the selection, Ctrl + drag from elsewhere draws a selection
-  rectangle, Ctrl + click adds a strike to the selection; a double-click removes one; a right click chooses its hand.
-  Two strikes on one field at one step are a **flam**; a third strike at a step is refused: a player has two hands.
+- **Drawing**: click a field to put a strike there, and drag up or down to set how hard. Ctrl + drag from elsewhere
+  draws a selection rectangle, Ctrl + click adds a strike to the selection; a double-click removes one; a right click
+  chooses its hand and what it does. Two strikes on one field at one step are a **flam**; a third strike at a step is
+  refused: a player has two hands.
   The usual shortcuts work: Ctrl + A, C, X, V, D (clone), Z, Shift + Z or Y, Delete, Escape.
 - **Where you strike counts**: each field shows its sweet spots, faintly: the middle (its dome's apex) for the
   fundamental, the marks on its left and right where the octave rings louder, above and below where the fifth does.
@@ -66,8 +74,9 @@ then plays. A loader under its name turns while the instrument is being solved.
 - **Playing gestures** (right click): a **muted** strike leaves the finger on the field (a bar across the strike); a
   **harmonic** takes both hands, one finger laid where it damps, the other striking where it rings, placed by
   themselves: **5** brings out the fifth, **8** the octave. A finger stays until its field is touched again.
-- **Bars**: click a bar's number to select it whole (Ctrl + click for more), then copy it, paste it into every bar
-  selected, or clone it bar after bar (Ctrl + D again and again). The wheel and the touchpad move a bar at a time.
+- **Bars**: click a bar's number to select it whole (Ctrl + click for more), **Ctrl + C**, then scroll and
+  **Ctrl + V** bar after bar: each paste replaces what the bar held (with several bars selected, it goes into each).
+  **Ctrl + D** clones it into the next bar, again and again. The wheel and the touchpad move a bar a swipe.
 - **Two hands**: each strike is played by the hand of its side, the fields in the middle in turn, pink for the right
   hand, blue for the left; a left-hander's switch mirrors the roll.
 - **Patterns**, on the left: four banks (A to D) of sixteen patterns, each with its name, its time signature and its
@@ -76,15 +85,15 @@ then plays. A loader under its name turns while the instrument is being solved.
   (its letter picks the variation, A2 to B2...) or a silence in the signature you choose. Drag a pattern in from the
   left, drag a block to move it, Ctrl + Z to undo. **Song** plays it instead of the pattern being edited, the block
   playing in blue; **Loop** plays the blocks selected (click, Shift + click), or the whole song, over and over.
-- **MIDI**: by default the keys play notes (**D3 A3 Bb3 C4 D4 E4 F4 G4 A4**, each at its velocity; other notes are
-  silent). Switched to **Keys play patterns**, the 64 keys from C1 (middle C = C3) play the 64 patterns, bank after
+- **MIDI**: by default the keys play notes (the scale's, **D3 A3 Bb3 C4 D4 E4 F4 G4 A4** for the D Kurd, each at its
+  velocity, struck at the sweet spot; other notes are silent). Switched to **Keys play patterns**, the 64 keys from C1 (middle C = C3) play the 64 patterns, bank after
   bank, each from the next bar line while its key is held.
 - **Export**: the pattern being edited, or the song, to a 24-bit stereo WAV file.
 - **Settings**: the volume (V), the stereo width (W), the instrument's mistuning (M: 100 % as measured on real
   handpans, 0 % every overtone on its ratio, up to 300 %), the instrument **on the lap** (on by default), the tempo
-  (in the standalone; in a host, the host's). **Space** plays and stops.
+  (in the standalone; in a host, the host's), the scale. **Space** plays and stops.
 
-Everything (patterns, song, hands) is saved with your project.
+Everything (scale, patterns, song, hands) is saved with your project.
 
 ## Status
 
@@ -100,8 +109,9 @@ Everything (patterns, song, hands) is saved with your project.
 | Stereo: each field heard from where it sits on the instrument                  | done  |
 | VST3 / standalone plugin, MIDI notes or patterns                               | done  |
 | The Hand Pan Roll: sequencer, two hands, flams, patterns, arranger, WAV export | done  |
+| Seven scales, as their makers publish them                                     | done  |
 | A sharper finger attack, matched to finger recordings                          | next  |
-| Other scales, other gestures (palm, slap, the shell), the room                 | later |
+| Notes under the shell, scales of your own, palm and slap, the room             | later |
 
 ## How it sounds the way it does
 
@@ -226,7 +236,8 @@ build\Release\render_editor renders\editor.png
 - `render_scale`: a D Kurd up and down its scale, the ding soft to loud, a chord.
 - `render_melody`: a short piece, the ding as a pulse, rolls, flams, a sung phrase; `--lap` holds the instrument on
   the lap (the air mode drops from 85 to 74 Hz).
-- `render_editor` and `render_design_system`: the plugin's window, and its design system, as PNG images.
+- `render_editor` and `render_design_system`: the plugin's window (and its dialog telling a new version), and its
+  design system, as PNG images.
 
 The renderings are stereo. The other tools: `measure_recordings <folder> <notes...>` measures recorded notes against
 the model with the meter of the tests, `probe_sympathy` shows how the sympathy network sees its unknown,
@@ -253,6 +264,7 @@ error before it was kept.
 | `strike_placement`   | the modes' shapes, the octave and the fifth louder on their antinodes, the place drawn reaching the engine                                        |
 | `resting_finger`     | the modal masses, a muted note, a harmonic (one hit, both hands), a finger lifted, the gestures compiled in order                                 |
 | `wheel_gestures`     | a touchpad's swipe a bar, however hard, swipes in a row each taken                                                                                |
+| `scales`             | each scale spelled as published and read into notes, D Kurd unchanged, every scale solved as an instrument                                        |
 | `field_layout`       | where the fields sit and sound, constant-power stereo gains                                                                                       |
 | `pattern_sequencer`  | the grid, a circle as a velocity, the two hands, the weak hand, flams, the loop whatever the host's blocks                                        |
 | `transport_clock`    | the host's clock or the plugin's own (play, pause, stop), the strikes of a block, bar.beat.step                                                   |
@@ -264,6 +276,7 @@ error before it was kept.
 | `design_system`      | the typefaces, text contrast (WCAG), the two hands' colours                                                                                       |
 | `plugin_as_hosted`   | the plugin called as a host would: MIDI to sound, stereo, the roll, the volume, keys playing patterns, the song, the WAV export, state            |
 | `plugin_editor`      | the window: knobs and parameters, the transport, drawing with the mouse and the shortcuts, the banks, the arranger, the session saved bit for bit |
+| `update_dialog`      | versions compared, GitHub's answer read, the dialog with the GRM's equations, closed once, shown over the window                                  |
 
 ## Layout
 
