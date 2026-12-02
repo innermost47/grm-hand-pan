@@ -13,6 +13,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(GRMH_BUILD_PLUGIN "Build the JUCE plugin, VST3 and standalone (downloads JUCE)" ON)
 option(GRMH_BUILD_TESTS "Build the unit and integration tests" OFF)
 option(GRMH_BUILD_TOOLS "Build the offline rendering and diagnostic tools" OFF)
+# Link-time optimisation makes every link generate the code of the whole plugin and JUCE again: worth it for a
+# release, too slow for a development build that links several tests and tools against the plugin.
+if(GRMH_BUILD_TESTS OR GRMH_BUILD_TOOLS)
+    set(GRMH_LTO_DEFAULT OFF)
+else()
+    set(GRMH_LTO_DEFAULT ON)
+endif()
+option(GRMH_LTO "Link-time optimisation of the plugin (release builds)" ${GRMH_LTO_DEFAULT})
 
 include(FetchContent)
 FetchContent_Declare(cppgrm
@@ -72,12 +80,16 @@ if(GRMH_BUILD_PLUGIN)
         GIT_SHALLOW ON)
     FetchContent_MakeAvailable(JUCE)
 
+    set(GRMH_FORMATS VST3 Standalone)
+    if(APPLE)
+        list(APPEND GRMH_FORMATS AU)
+    endif()
     juce_add_plugin(GRMHandPan
         COMPANY_NAME "InnerMost47"
         BUNDLE_ID "com.innermost47.grm-hand-pan"
         PLUGIN_MANUFACTURER_CODE Grmc
         PLUGIN_CODE Grmh
-        FORMATS VST3 Standalone
+        FORMATS ${GRMH_FORMATS}
         PRODUCT_NAME "GRM Hand Pan"
         IS_SYNTH TRUE
         NEEDS_MIDI_INPUT TRUE
@@ -130,8 +142,10 @@ if(GRMH_BUILD_PLUGIN)
             juce::juce_audio_utils
         PUBLIC
             juce::juce_recommended_config_flags
-            juce::juce_recommended_lto_flags
             juce::juce_recommended_warning_flags)
+    if(GRMH_LTO)
+        target_link_libraries(GRMHandPan PUBLIC juce::juce_recommended_lto_flags)
+    endif()
 
     # Build an executable linked against the plugin's processor, look-and-feel, and typefaces
     function(grmh_add_plugin_executable path name)
