@@ -74,9 +74,10 @@ pattern keeps its fields when the scale changes.
 - **Playing gestures** (right click): a **muted** strike leaves the finger on the field (a bar across the strike); a
   **harmonic** takes both hands, one finger laid where it damps, the other striking where it rings, placed by
   themselves: **5** brings out the fifth, **8** the octave. A finger stays until its field is touched again.
-- **Bars**: click a bar's number to select it whole (Ctrl + click for more), **Ctrl + C**, then scroll and
-  **Ctrl + V** bar after bar: each paste replaces what the bar held (with several bars selected, it goes into each).
-  **Ctrl + D** clones it into the next bar, again and again. The wheel and the touchpad move a bar a swipe.
+- **Copy and paste, bar after bar**: copy strikes (**Ctrl + C** or **COPY**), scroll, paste (**Ctrl + V** or
+  **PASTE**): they land in the bar on screen, on the same steps (with several bars selected, in each). Click a bar's
+  number to select it whole (Ctrl + click for more): pasted, it replaces what the bar held. **Ctrl + D** clones it
+  into the next bar, again and again. The wheel and the touchpad move a bar a swipe.
 - **Two hands**: each strike is played by the hand of its side, the fields in the middle in turn, pink for the right
   hand, blue for the left; a left-hander's switch mirrors the roll.
 - **Patterns**, on the left: four banks (A to D) of sixteen patterns, each with its name, its time signature and its

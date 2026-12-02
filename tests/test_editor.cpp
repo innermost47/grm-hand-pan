@@ -219,16 +219,30 @@ void check_drawing(test::TestReport& report, HandPanProcessor& processor, Sequen
     report.expect(hits().empty(), "Ctrl + Shift + Z: emptied again");
     roll.undo();
 
-    roll.keyPressed(juce::KeyPress('a', juce::ModifierKeys::commandModifier, 0));
-    roll.keyPressed(juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0));
-    click(roll, roll.field_point(10, 1));
-    roll.keyPressed(juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0)); // the hit the click drew
-    roll.keyPressed(juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0));
-    report.expect(hits().size() == 6 && roll.selection().size() == 3,
-                  "Ctrl + C, a click at step 10, Ctrl + V: the three hits pasted there, selected");
+    // ticket 19: hits copied (SELECT, COPY), the roll scrolled to the next bar, PASTE: the same steps of that bar
+    // (Anthony, 02/12/2026: they fell shifted, from the step last clicked)
+    Pattern two = processor.pattern();
+    two.bars = 2;
+    processor.set_pattern(two);
+    roll.refresh();
+    roll.select_all();
+    roll.copy();
+    roll.scroll_bars(1);
+    settle(roll);
+    roll.paste();
+    const int per_bar = two.steps_per_bar();
+    std::vector<int> first, second;
+    for (const PatternHit& h : hits())
+        (h.step < per_bar ? first : second).push_back(h.step % per_bar);
+    std::sort(first.begin(), first.end());
+    std::sort(second.begin(), second.end());
+    report.expect(hits().size() == 6 && roll.selection().size() == 3 && first == second,
+                  "SELECT, COPY, the next bar on screen, PASTE: the three hits on the same steps of that bar, selected");
 
     roll.mouseDoubleClick(mouse(roll, roll.hit_point(5), roll.hit_point(5), LEFT, false, 2));
     report.expect(hits().size() == 5, "a double-click on a hit: removed");
+    roll.scroll_bars(-1);
+    settle(roll);
     click(roll, roll.hit_point(0));
     roll.clear();
     report.expect(hits().size() == 4, "Clear with a hit selected: that hit");

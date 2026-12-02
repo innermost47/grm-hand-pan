@@ -151,6 +151,32 @@ public:
         return clip;
     }
 
+    // the selected hits, their steps from the start of the bar of the earliest (a clipboard that keeps their place in
+    // their bar: pasted into another bar, they fall on the same steps of it)
+    static std::vector<PatternHit> copy_in_bar(const Pattern& pattern, const std::vector<int>& indices)
+    {
+        int first = pattern.step_count();
+        for (int i : indices)
+            if (valid(pattern, i))
+                first = std::min(first, pattern.hits[(size_t)i].step);
+        const int per_bar = pattern.steps_per_bar();
+        return copy(pattern, indices, first / per_bar * per_bar);
+    }
+
+    // a clipboard put from the first step of each of these bars, over what they hold; the indices of the hits that fit
+    static std::vector<int> paste_into_bars(Pattern& pattern, const std::vector<PatternHit>& clip,
+                                            const std::vector<int>& bars)
+    {
+        std::vector<int> added;
+        for (int bar : bars)
+            if (bar >= 0 && bar < pattern.bars)
+            {
+                const auto put = paste(pattern, clip, bar * pattern.steps_per_bar());
+                added.insert(added.end(), put.begin(), put.end());
+            }
+        return added;
+    }
+
     // the hits of these bars
     static std::vector<int> in_bars(const Pattern& pattern, const std::vector<int>& bars)
     {
@@ -178,14 +204,7 @@ public:
     static std::vector<int> paste_bars(Pattern& pattern, const std::vector<PatternHit>& clip, const std::vector<int>& bars)
     {
         clear_bars(pattern, bars);
-        std::vector<int> added;
-        for (int bar : bars)
-            if (bar >= 0 && bar < pattern.bars)
-            {
-                const auto put = paste(pattern, clip, bar * pattern.steps_per_bar());
-                added.insert(added.end(), put.begin(), put.end());
-            }
-        return added;
+        return paste_into_bars(pattern, clip, bars);
     }
 
     // these bars again, as they lie, right after the last of them, in place of what those held; `filled` the bars

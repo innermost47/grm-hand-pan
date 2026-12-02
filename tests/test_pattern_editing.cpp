@@ -69,6 +69,17 @@ void check_clipboard(test::TestReport& report)
 {
     Pattern p;
     p.hits = {hit(4, 0), hit(6, 5), hit(9, 2)};
+    // ticket 19: copied with their place in their bar, pasted into another bar on the same steps
+    {
+        Pattern two = p;
+        two.bars = 2;
+        const int per_bar = two.steps_per_bar();
+        const auto in_bar = PatternEditor::copy_in_bar(two, {0, 1});
+        const auto put = PatternEditor::paste_into_bars(two, in_bar, {1});
+        report.expect(put.size() == 2 && two.hits[(size_t)put[0]].step == p.hits[0].step + per_bar &&
+                          two.hits[(size_t)put[1]].step == p.hits[1].step + per_bar,
+                      "hits copied in their bar, pasted into the next: the same steps of it");
+    }
     const auto clip = PatternEditor::copy(p, {0, 1});
     report.expect(clip.size() == 2 && clip[0].step == 0 && clip[1].step == 2, "copied: steps from the earliest");
     const auto pasted = PatternEditor::paste(p, clip, 12);

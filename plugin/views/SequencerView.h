@@ -63,7 +63,7 @@ public:
 	void select_all();
 	void copy();
 	void cut();
-	void paste(); // where the roll was last clicked
+	void paste(); // into the bar on screen, on the steps the clipboard had in its bar
 	void clone(); // the selection again, right after itself
 	void clear(); // the selection, or the whole pattern when nothing is selected
 	void remove_selection();
@@ -140,12 +140,11 @@ private:
 
 	std::vector<int> selection_;     // the selected hits' indices
 	std::vector<int> selected_bars_; // the bars selected as wholes (their hits in the selection), in the order chosen
-	bool bars_clipboard_ = false;    // the clipboard holds bars (pasted into the bar on screen)
+	bool bars_clipboard_ = false;    // the clipboard holds whole bars (pasted in place of what a bar holds)
 	int shown_bar() const;           // the bar on screen (the one the roll glides to)
 	int bar_under(float y) const;    // the bar of the line nearest to a height, within the pattern
 	void paint_selected_bars(juce::Graphics& g, const grmh::RollGeometry& geometry) const;
 	std::vector<grmh::PatternHit> clipboard_;
-	int paste_step_ = 0; // the step last clicked
 	grmh::History<grmh::Pattern> history_;
 	Drag drag_ = Drag::none;
 	grmh::Pattern before_gesture_, drag_base_; // the pattern before the gesture (undo), the one it computes from

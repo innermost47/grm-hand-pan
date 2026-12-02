@@ -405,7 +405,6 @@ void SequencerView::select_bar(int bar, bool add)
 	else
 		selected_bars_.push_back(bar);
 	selection_ = PatternEditor::in_bars(processor_.pattern(), selected_bars_);
-	paste_step_ = bar * processor_.pattern().steps_per_bar();
 	repaint();
 }
 
@@ -422,7 +421,7 @@ void SequencerView::copy()
 	if (bars_clipboard_)
 		clipboard_ = PatternEditor::copy_bars(processor_.pattern(), selected_bars_);
 	else if (!selection_.empty())
-		clipboard_ = PatternEditor::copy(processor_.pattern(), selection_);
+		clipboard_ = PatternEditor::copy_in_bar(processor_.pattern(), selection_); // their place in their bar kept
 }
 
 void SequencerView::cut()
@@ -433,20 +432,24 @@ void SequencerView::cut()
 
 void SequencerView::paste()
 {
+	// into the bar on screen (several bars selected: into each), on the steps the clipboard had in its own bar, so
+	// that something copied is pasted bar after bar as the roll scrolls (Anthony, 02/12/2026): bars copied in place of
+	// what the bar holds, hits over it
+	const std::vector<int> bars = selected_bars_.size() > 1 ? selected_bars_ : std::vector<int>{ shown_bar() };
+	const bool whole_bars = bars_clipboard_;
 	std::vector<int> added;
-	// bars copied: into the bar on screen, in place of what it holds (several bars selected: into each), so that a bar
-	// is copied, then pasted bar after bar as the roll scrolls; hits copied: from the step last clicked
-	std::vector<int> bars;
-	if (bars_clipboard_)
-		bars = selected_bars_.size() > 1 ? selected_bars_ : std::vector<int>{ shown_bar() };
 	commit([&](Pattern& p)
 		{
-			added = bars.empty() ? PatternEditor::paste(p, clipboard_, paste_step_)
-				: PatternEditor::paste_bars(p, clipboard_, bars);
+			added = whole_bars ? PatternEditor::paste_bars(p, clipboard_, bars)
+				: PatternEditor::paste_into_bars(p, clipboard_, bars);
 		});
-	if (!bars.empty())
+	if (whole_bars)
+	{
 		selected_bars_ = bars;
-	selection_ = bars.empty() ? added : PatternEditor::in_bars(processor_.pattern(), bars);
+		selection_ = PatternEditor::in_bars(processor_.pattern(), bars);
+	}
+	else
+		selection_ = added;
 	repaint();
 }
 
@@ -623,10 +626,6 @@ void SequencerView::mouseDown(const juce::MouseEvent& event)
 	const int hit = hit_under(point);
 	int step = 0, field = 0;
 	const bool on_field = field_under(point, step, field);
-	if (hit >= 0)
-		paste_step_ = processor_.pattern().hits[(size_t)hit].step;
-	else if (on_field)
-		paste_step_ = step;
 
 	if (event.mods.isPopupMenu())
 	{
