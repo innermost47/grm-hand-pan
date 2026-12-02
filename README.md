@@ -38,11 +38,15 @@ Rendered by the model alone, straight from `tools/` (no effect, no reverb, nothi
 
 ## Download and play
 
-Builds for **Windows** and **Linux** (VST3 and standalone) are attached to each
+Builds for **Windows**, **macOS** and **Linux** (VST3 and standalone, plus Audio Unit on macOS) are attached to each
 [release](https://github.com/innermost47/grm-hand-pan/releases); see below to build it yourself.
 
 - **Windows**: copy the `GRM Hand Pan.vst3` folder to `C:\Program Files\Common Files\VST3` and rescan your plugins,
   or run `GRM Hand Pan.exe` and choose your audio device and MIDI input in its settings.
+- **macOS** (11 or later, Apple silicon and Intel): copy `GRM Hand Pan.vst3` to `/Library/Audio/Plug-Ins/VST3`,
+  `GRM Hand Pan.component` to `/Library/Audio/Plug-Ins/Components`, or open `GRM Hand Pan.app`. They are not
+  notarized by Apple yet: lift the quarantine once in a terminal, for example
+  `xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/GRM Hand Pan.vst3"`.
 - **Linux**: copy the `GRM Hand Pan.vst3` folder to `~/.vst3`, or run the standalone `GRM Hand Pan`.
 
 The first time it loads, the instrument calibrates itself on its measurements: it stays silent for about 15 seconds,
@@ -177,8 +181,11 @@ Here, the networks of a handpan are in `core/` (`handpan_networks.hpp`, `cavity_
 
 You need **CMake 3.22+**, **Git** and a **C++17 compiler**. CMake downloads everything else: the GRM engine
 ([cppgrm](https://github.com/innermost47/cppgrm), one header) and [JUCE](https://juce.com) 8 for the plugin. It is
-built on **Windows** (Visual Studio 2022) and **Linux**; JUCE also builds on macOS, but this project has not been
-tried there yet.
+built on **Windows** (Visual Studio 2022), **macOS** and **Linux**.
+
+**Releases** are built by GitHub Actions (`.github/workflows/release.yml`): a push on `main` whose version in
+`CMakeLists.txt` has no release yet builds Windows, Linux and macOS, runs the tests and publishes the release with
+`RELEASE_NOTE.md` (its first line, `# <title>`, is the release's title).
 
 ### Windows
 
@@ -199,7 +206,7 @@ The first configure downloads JUCE (a few minutes). Then:
 - the **standalone** is `build\GRMHandPan_artefacts\Release\Standalone\GRM Hand Pan.exe`: open it, choose your audio
   device and MIDI input in its settings.
 
-### Linux (and macOS, untried)
+### Linux and macOS
 
 ```sh
 git clone https://github.com/innermost47/grm-hand-pan.git
@@ -211,7 +218,8 @@ cmake --build build -j
 On Linux, JUCE needs its usual development packages (ALSA, X11, Freetype... see JUCE's
 [Linux dependencies](https://github.com/juce-framework/JUCE/blob/master/docs/Linux%20Dependencies.md)). The VST3 is
 `build/GRMHandPan_artefacts/Release/VST3/GRM Hand Pan.vst3` (copy it to `~/.vst3`), the standalone
-`build/GRMHandPan_artefacts/Release/Standalone/GRM Hand Pan`.
+`build/GRMHandPan_artefacts/Release/Standalone/GRM Hand Pan`. On macOS, the Audio Unit is in
+`build/GRMHandPan_artefacts/Release/AU/` and the standalone is `GRM Hand Pan.app`.
 
 ### Tests and offline renders
 

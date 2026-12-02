@@ -1,70 +1,40 @@
-# GRM Hand Pan 0.2.0: scales, playing gestures, and where you strike
+# GRM Hand Pan 0.2.1: macOS and Linux
 
 GRM Hand Pan is a handpan whose sound is solved, not sampled: every number it needs comes out of a GRM network
-solved against published measurements. This release gives it seven scales, a finger that strikes where you draw it
-and with an impact followed in time, muted notes and harmonics, and a roll that is quicker to write with.
+solved against published measurements. This release changes nothing in the sound or the editor: it brings the
+instrument to **macOS** and **Linux**, built and tested the same way as on Windows. Everything new in 0.2.0 (seven
+scales, sweet spots, muted notes and harmonics, copy and paste bar after bar) is described in the
+[0.2.0 release](https://github.com/innermost47/grm-hand-pan/releases/tag/v0.2.0).
 
-![GRM Hand Pan playing](docs/images/hand-pan-roll.png)
+![GRM Hand Pan playing](https://raw.githubusercontent.com/innermost47/grm-hand-pan/main/docs/images/hand-pan-roll.png)
 
-## Scales
+## Downloads: macOS and Linux, for the first time
 
-- **Seven scales**, chosen in the top bar and saved with your project: **D Kurd**, **D Celtic minor (Amara)**,
-  **F Pygmy**, **D Hijaz**, **D Integral**, **D Mixolydian** and **C Aegean**. Each is spelled as a maker
-  publishes it (the sources are in `constants/scales.hpp`), and the roll names its fields with their flats and
-  sharps. Patterns keep their fields when you change the scale.
-
-## The strike
-
-- **Where you strike counts.** Each field shows its sweet spots, faintly: the middle for the fundamental, the
-  marks on its left and right where the octave rings louder (up to 5 dB), above and below where the fifth does (up
-  to 7 dB), as measured on a real handpan.
-- **The finger's impact is followed in time**, sample by sample, on a fingertip pulp that hardens as it is pressed
-  (measured by MRI): a faster finger presses harder, lets go sooner and sounds brighter.
-- **Muted notes**: the finger stays on the field and stops it ringing.
-- **Harmonics**: one finger laid where it damps, the other striking where it rings, placed for you. Choose
-  **fifth (5)** or **octave (8)** from a strike's right-click menu.
-- **Mistuning (M)**: how far the instrument's overtones stray, from 0 % (every overtone on its ratio) to 300 %;
-  100 % is the mistuning measured on real handpans.
-
-## The Hand Pan Roll
-
-- **Take a strike by its body to move it** (it lands on a sweet spot it comes close to), **by its rim to make it
-  louder or softer**; the cursor tells which.
-- **Copy and paste, bar after bar**: copy strikes (Ctrl + C or COPY), scroll, paste (Ctrl + V or PASTE): they land
-  in the bar on screen, on the same steps. Click a bar's number to select it whole (Ctrl + click for more): pasted,
-  it replaces what the bar held. **Ctrl + D** clones it into the next bar, again and again.
-- **Scrolling** moves one bar per swipe of the touchpad or turn of the wheel, however hard, with no waiting between
-  swipes.
-
-## Fixed
-
-- In Bitwig, Play after Stop could stay silent until the track was clicked: the plugin now tells the host it may
-  ring at any time (an endless tail, as GRM Guitar), so that the host does not put it to sleep.
-- A touchpad swipe jumped from the first bar to the last.
-- A strike was heard a little off the place it was drawn on.
-- Changing "Follow playhead" from the host's automation could compile the patterns on the audio thread.
-
-## New
-
-- **A new version is told inside the plugin**, as in GRM Guitar: once per session, the plugin asks GitHub for its
-  latest release and, when a newer one is out, says so in a dialog with the GRM's equations on its side ("Don't ask
-  me again for this version" is remembered).
+- **macOS**: VST3, **Audio Unit** and the standalone app, for Apple silicon and Intel (macOS 11 or later). They are
+  not notarized by Apple yet: after copying them, lift the quarantine once in a terminal, for example
+  `xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/GRM Hand Pan.vst3"` (and the same for
+  `GRM Hand Pan.component` in `/Library/Audio/Plug-Ins/Components` and `GRM Hand Pan.app`).
+- **Linux**: VST3 (copy the `GRM Hand Pan.vst3` folder to `~/.vst3`) and the standalone, zipped so that it keeps its
+  permission to run. Built on Ubuntu 22.04, so it also runs on older distributions.
+- **Windows**: VST3 (copy the `GRM Hand Pan.vst3` folder to `C:\Program Files\Common Files\VST3`) and the
+  standalone `.exe`.
+- Every release is now built and tested automatically on the three platforms, with the same file names:
+  `GRM-Hand-Pan-<platform>-vst3.zip`, `GRM-Hand-Pan-<platform>-standalone`, and `GRM-Hand-Pan-macos-au.zip`.
 
 ## Good to know
 
 - The first time it loads, the instrument calibrates itself (about 15 seconds of silence); changing the scale, the
   lap or the mistuning solves the instrument again in a moment, with a loader under its name.
-- Notes under the shell (the bottom notes some makers add) are not modelled yet.
-- The finger's attack is still softer than in the recordings the model is compared with: more recordings of finger
-  strikes are needed to tell why.
+- If you have 0.2.0, the plugin tells you about this version once, in a dialog.
 
 ## For developers
 
 GRM Hand Pan is built like [GRM Guitar](https://github.com/innermost47/grm-guitar-vst): to build your own instrument
 on the GRM, start with
-**[GRM Guitar's developer documentation](https://github.com/innermost47/grm-guitar-vst/tree/main/docs)**. The GRM
-engine, [cppgrm](https://github.com/innermost47/cppgrm), now has `discover.hpp` (`hidden_node`), ported from pygrm
-with the same numbers. Build instructions and the tests are in the [README](README.md).
+**[GRM Guitar's developer documentation](https://github.com/innermost47/grm-guitar-vst/tree/main/docs)**. Releases
+are built by GitHub Actions (`.github/workflows/release.yml`): a push on `main` whose version in `CMakeLists.txt` has
+no release yet builds Windows, Linux and macOS, runs the tests and publishes the release with `RELEASE_NOTE.md`. Build
+instructions and the tests are in the [README](https://github.com/innermost47/grm-hand-pan#build).
 
 ## License
 
