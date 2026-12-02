@@ -67,6 +67,15 @@ namespace grmh::ui
 		int arranger_button = 84;
 		int roll_names = 28;   // the fields' names, under it
 		int roll_gutter = 36;  // bars and beats on the left, LEDs on the right
+		// a dialog (as GRM Guitar's): the GRM's equations on its left, then its title, message, rows and buttons
+		int modal_width = 620;
+		int modal_side = 170;
+		int modal_padding = 24;
+		int modal_title = 34;
+		int modal_row = 28;
+		int modal_button_width = 110;
+		int modal_min_height = 240;
+		int modal_max_height = 440;
 	};
 
 	inline constexpr Spacing SPACING{};

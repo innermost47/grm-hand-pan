@@ -45,6 +45,16 @@ namespace grmh::plugin
 	constexpr const char* PARAM_SONG = "song";
 	constexpr const char* PARAM_SONG_NAME = "Song";
 
+	// ---- the plugin on the net (as GRM Guitar): its releases, a newer one offered once; the GRM it shows off
+	constexpr const char* RELEASES_API = "https://api.github.com/repos/innermost47/grm-hand-pan/releases/latest";
+	constexpr const char* RELEASES_PAGE = "https://github.com/innermost47/grm-hand-pan/releases/latest";
+	constexpr const char* GRM_CORE_PAGE = "https://github.com/innermost47/grm-core";
+	constexpr const char* HTTP_USER_AGENT = "GRM-Hand-Pan";
+	constexpr int UPDATE_TIMEOUT_MS = 5000;
+	// the plugin's own settings, shared by every project (a file in the user's application data)
+	constexpr const char* SETTINGS_NAME = "GRM Hand Pan";
+	constexpr const char* SKIPPED_VERSION_KEY = "skipped_version";
+
 	constexpr int SOLVER_PERIOD_MS = 30;          // how often the solver looks at the settings
 	constexpr int SOLVER_STOP_TIMEOUT_MS = 60000; // the first calibrations take seconds: let them end
 	constexpr double TAIL_SECONDS = 8.0;          // a ding rings that long after its last strike (exported WAVs)

@@ -3,6 +3,7 @@
 //
 // The plugin's editor as a host opens it, a short pattern in its roll (the ding as a pulse, answers on both sides, a
 // flam, ghost notes), saved as a PNG for Anthony to look at. Usage: render_editor [out.png]
+#include "../constants/plugin.hpp"
 #include "../core/arrangement_editor.hpp"
 #include "../plugin/HandPanEditor.h"
 #include "png_capture.hpp"
@@ -76,5 +77,10 @@ int main(int argc, char** argv)
     auto& window = dynamic_cast<HandPanEditor&>(*editor);
     window.arranger_view().refresh();
     window.sequencer_view().refresh();
-    return grmh::tools::capture_png(*editor, argc > 1 ? argv[1] : nullptr, "renders/editor.png");
+    const int done = grmh::tools::capture_png(*editor, argc > 1 ? argv[1] : nullptr, "renders/editor.png");
+    if (done != 0)
+        return done;
+    // the dialog that tells a newer release, over the window
+    window.show_update({"v0.3.0", grmh::plugin::RELEASES_PAGE});
+    return grmh::tools::capture_png(*editor, argc > 2 ? argv[2] : nullptr, "renders/update_dialog.png");
 }

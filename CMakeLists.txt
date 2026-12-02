@@ -91,7 +91,8 @@ if(GRMH_BUILD_PLUGIN)
             assets/fonts/zen-kaku-gothic-light.ttf
             assets/fonts/zen-kaku-gothic-regular.ttf
             assets/fonts/zen-kaku-gothic-medium.ttf
-            assets/fonts/shippori-mincho-regular.ttf)
+            assets/fonts/shippori-mincho-regular.ttf
+            assets/images/grm-equations.svg)
 
     target_sources(GRMHandPan PRIVATE
         plugin/HandPanProcessor.cpp
@@ -100,6 +101,9 @@ if(GRMH_BUILD_PLUGIN)
         plugin/HandPanEditor.cpp
         plugin/style/Typefaces.cpp
         plugin/services/AudioExporter.cpp
+        plugin/services/UpdateChecker.cpp
+        plugin/widgets/EquationsPanel.cpp
+        plugin/widgets/Modal.cpp
         plugin/state/SessionState.cpp
         plugin/views/ArrangerView.cpp
         plugin/views/PatternsView.cpp
@@ -147,6 +151,7 @@ if(GRMH_BUILD_PLUGIN)
         grmh_add_plugin_test(plugin_host_test plugin_as_hosted)
         grmh_add_plugin_test(test_design_system design_system)
         grmh_add_plugin_test(test_editor plugin_editor)
+        grmh_add_plugin_test(test_update update_dialog)
     endif()
 
     if(GRMH_BUILD_TOOLS)

@@ -51,6 +51,8 @@ struct Opacity
     float pressed = 0.16f;
     float disabled = 0.4f;
     float faint = 0.25f;    // a hint: an empty place, a ring at rest
+    float equations = 0.3f; // the GRM's equations, discreet on a dialog's left
+    float dim = 0.6f;       // the window darkened behind a dialog
 };
 
 inline constexpr Opacity OPACITY{};

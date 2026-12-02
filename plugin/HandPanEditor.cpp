@@ -51,4 +51,41 @@ void HandPanEditor::resized()
     roll_.setBounds(sequencer_.content_area());
     bank_.setBounds(patterns_.content_area());
     song_.setBounds(arranger_.content_area());
+    if (dialog_ != nullptr)
+        dialog_->setBounds(getLocalBounds());
+}
+
+// at every frame: a dialog closed is freed (never from its own button, still running), a newer release shown once
+void HandPanEditor::refresh()
+{
+    retired_dialog_.reset();
+    if (dialog_ != nullptr && dialog_->dismissed())
+        retired_dialog_ = std::move(dialog_);
+    if (dialog_ == nullptr)
+        if (const auto release = updates_->take())
+            show_update(*release);
+}
+
+void HandPanEditor::show_update(const grmh::Release& release)
+{
+    const juce::String version(release.version);
+    auto dialog = std::make_unique<Modal>("A new GRM Hand Pan is out");
+    dialog->set_message("GRM Hand Pan " + version + " is available (this one is " +
+                        juce::String(UpdateChecker::current_version()) +
+                        "). Its release page tells what is new and has the downloads for every system.");
+    dialog->add_link("Get GRM Hand Pan " + version, juce::URL(release.url));
+    auto& again = dialog->add_checkbox("Don't ask me again for this version");
+    dialog->add_button("Close");
+    dialog->on_dismiss = [this, &again, version]
+    {
+        if (again.getToggleState())
+            updates_->skip(version.toStdString());
+    };
+    if (dialog_ != nullptr)
+    {
+        dialog_->dismiss();
+        retired_dialog_ = std::move(dialog_);
+    }
+    dialog_ = std::move(dialog);
+    dialog_->show(*this);
 }

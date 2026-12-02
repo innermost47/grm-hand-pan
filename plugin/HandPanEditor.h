@@ -11,7 +11,9 @@
 #include "views/ArrangerView.h"
 #include "views/PatternsView.h"
 #include "views/SequencerView.h"
+#include "services/UpdateChecker.h"
 #include "views/TopBar.h"
+#include "widgets/Modal.h"
 #include "widgets/Panel.h"
 
 class HandPanEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer // patterns to the arranger
@@ -30,7 +32,13 @@ public:
     PatternsView& patterns_view() { return bank_; }     // for tests
     ArrangerView& arranger_view() { return song_; }     // for tests
 
+    // a newer release of the plugin, told in a dialog over the window (UpdateChecker finds it, once per host)
+    void show_update(const grmh::Release& release);
+    const Modal* dialog() const { return dialog_.get(); } // for tests
+
 private:
+    void refresh(); // at every frame (VBlankAttachment)
+
     HandPanLookAndFeel look_; // declared first: outlives the widgets that draw through it
     TopBar top_bar_;
     Panel patterns_{"Patterns"}, sequencer_{"Sequencer"}, arranger_{"Arranger"};
@@ -39,6 +47,9 @@ private:
     ArrangerView song_;
     juce::TooltipWindow tooltips_{this};
     HandPanProcessor& processor_;
+    juce::SharedResourcePointer<UpdateChecker> updates_;
+    std::unique_ptr<Modal> dialog_, retired_dialog_; // the dialog shown; one closed, freed at the next frame
+    juce::VBlankAttachment vblank_{this, [this] { refresh(); }};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HandPanEditor)
 };
