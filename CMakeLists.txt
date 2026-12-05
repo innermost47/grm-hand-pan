@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Anthony Charretier
 cmake_minimum_required(VERSION 3.22)
-project(GRMHandPan VERSION 0.2.1 LANGUAGES C CXX)
+project(GRMHandPan VERSION 0.2.2 LANGUAGES C CXX)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Choose the build type" FORCE)
@@ -80,9 +80,18 @@ if(GRMH_BUILD_PLUGIN)
         GIT_SHALLOW ON)
     FetchContent_MakeAvailable(JUCE)
 
+    FetchContent_Declare(
+        clap-juce-extensions
+        GIT_REPOSITORY https://github.com/free-audio/clap-juce-extensions.git
+        GIT_TAG main
+    )
+    FetchContent_MakeAvailable(clap-juce-extensions)
+
     set(GRMH_FORMATS VST3 Standalone)
     if(APPLE)
         list(APPEND GRMH_FORMATS AU)
+    elseif(UNIX AND NOT APPLE)
+        list(APPEND GRMH_FORMATS LV2)
     endif()
     juce_add_plugin(GRMHandPan
         COMPANY_NAME "InnerMost47"
@@ -90,12 +99,19 @@ if(GRMH_BUILD_PLUGIN)
         PLUGIN_MANUFACTURER_CODE Grmc
         PLUGIN_CODE Grmh
         FORMATS ${GRMH_FORMATS}
+        LV2URI "https://github.com/innermost47/grm-hand-pan"
+        LV2_SHARED_LIBRARY_NAME "grm_hand_pan"
         PRODUCT_NAME "GRM Hand Pan"
         IS_SYNTH TRUE
         NEEDS_MIDI_INPUT TRUE
         NEEDS_MIDI_OUTPUT FALSE
         IS_MIDI_EFFECT FALSE
         COPY_PLUGIN_AFTER_BUILD FALSE)
+
+    clap_juce_extensions_plugin(TARGET GRMHandPan
+        CLAP_ID "com.innermost47.grm-hand-pan"
+        CLAP_FEATURES "instrument" "synthesizer"
+    )
 
     # Interface typefaces (SIL Open Font License, subsetted to Latin glyphs)
     juce_add_binary_data(GRMHandPanBinaryData
