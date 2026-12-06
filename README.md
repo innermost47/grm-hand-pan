@@ -7,7 +7,7 @@ filter tuned by ear. Free software under the AGPL-3.0.
 
 ## Videos demos
 
-[![Watch the GRM Guitar with GRM Hand Pan and GRM Open Labs](https://img.youtube.com/vi/-11V4Tk_h5U/maxresdefault.jpg)](https://www.youtube.com/watch?v=-11V4Tk_h5U)  
+[![Watch the GRM Guitar with GRM Hand Pan and GRM Monolith](https://img.youtube.com/vi/vI6rjjql-WI/maxresdefault.jpg)](https://www.youtube.com/watch?v=vI6rjjql-WI)  
 
 [![Watch the GRM Hand Pan demo on YouTube](https://img.youtube.com/vi/K8vk2t-FpjY/maxresdefault.jpg)](https://www.youtube.com/watch?v=K8vk2t-FpjY)
 
