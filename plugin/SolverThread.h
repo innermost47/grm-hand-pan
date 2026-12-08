@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Anthony Charretier
 //
-// The solver thread: watches the settings, solves the instrument when they change (the calibrations once, the first
-// time) and hands the sound model to the audio thread through the mailbox. A change of stereo width only patches a
-// copy of the last model. Never touches the audio buffers.
+// The solver thread: watches the settings, solves the instrument when they change (with the calibrations the build
+// solved, core/instrument.hpp) and hands the sound model to the audio thread through the mailbox. A change of stereo
+// width only patches a copy of the last model. Never touches the audio buffers.
 #pragma once
 
 #include <atomic>
@@ -25,7 +25,7 @@ public:
 
     // true once a first model has been posted
     bool ready() const { return ready_.load(); }
-    // true while the instrument is being solved (the first calibrations, a change of the lap...)
+    // true while the instrument is being solved (the first instrument, a change of the lap...)
     bool solving() const { return solving_.load() || !ready_.load(); }
 
     // any thread but the audio one: the last model posted (null before the first), to render offline

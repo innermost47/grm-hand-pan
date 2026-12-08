@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Anthony Charretier
 cmake_minimum_required(VERSION 3.22)
-project(GRMHandPan VERSION 0.2.2 LANGUAGES C CXX)
+project(GRMHandPan VERSION 0.2.3 LANGUAGES C CXX)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Choose the build type" FORCE)
@@ -30,13 +30,34 @@ FetchContent_Declare(cppgrm
 )
 FetchContent_MakeAvailable(cppgrm)
 
+# The calibrations (participation, coupling, mistuning) depend on compiled-in data only: solved when the plugin is
+# built, by a tool that writes them as a header, never when it starts. The tool is rebuilt, and run again, whenever a
+# header it includes changes.
+add_executable(solve_calibration tools/solve_calibration.cpp)
+target_link_libraries(solve_calibration PRIVATE cppgrm)
+set(GRMH_GENERATED_DIR ${CMAKE_BINARY_DIR}/generated)
+set(GRMH_SOLVED_CALIBRATION ${GRMH_GENERATED_DIR}/solved_calibration.hpp)
+add_custom_command(OUTPUT ${GRMH_SOLVED_CALIBRATION}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${GRMH_GENERATED_DIR}
+    COMMAND solve_calibration ${GRMH_SOLVED_CALIBRATION}
+    DEPENDS solve_calibration
+    COMMENT "Solving the calibrations (participation, coupling, mistuning)"
+    VERBATIM)
+add_custom_target(grmh_solved_calibration DEPENDS ${GRMH_SOLVED_CALIBRATION})
+
+# The core (without JUCE) as every target uses it: cppgrm and the calibrations solved by the build
+add_library(grmh_core INTERFACE)
+target_include_directories(grmh_core INTERFACE ${GRMH_GENERATED_DIR})
+target_link_libraries(grmh_core INTERFACE cppgrm)
+add_dependencies(grmh_core grmh_solved_calibration)
+
 if(GRMH_BUILD_TESTS)
     enable_testing()
 
     # Core tests without JUCE: tests/<source>.cpp, registered in ctest as <ctest_name>
     function(grmh_add_core_test source ctest_name)
         add_executable(${source} tests/${source}.cpp)
-        target_link_libraries(${source} PRIVATE cppgrm)
+        target_link_libraries(${source} PRIVATE grmh_core)
         add_test(NAME ${ctest_name} COMMAND ${source})
     endfunction()
 
@@ -69,7 +90,7 @@ if(GRMH_BUILD_TOOLS)
     # Offline tools: WAV rendering from the core engine and network probes
     foreach(tool render_scale render_melody probe_click probe_sympathy measure_recordings)
         add_executable(${tool} tools/${tool}.cpp)
-        target_link_libraries(${tool} PRIVATE cppgrm)
+        target_link_libraries(${tool} PRIVATE grmh_core)
     endforeach()
 endif()
 
@@ -153,7 +174,7 @@ if(GRMH_BUILD_PLUGIN)
 
     target_link_libraries(GRMHandPan
         PRIVATE
-            cppgrm
+            grmh_core
             GRMHandPanBinaryData
             juce::juce_audio_utils
         PUBLIC
@@ -166,7 +187,7 @@ if(GRMH_BUILD_PLUGIN)
     # Build an executable linked against the plugin's processor, look-and-feel, and typefaces
     function(grmh_add_plugin_executable path name)
         add_executable(${name} ${path}/${name}.cpp)
-        target_link_libraries(${name} PRIVATE GRMHandPan GRMHandPanBinaryData cppgrm juce::juce_audio_utils
+        target_link_libraries(${name} PRIVATE GRMHandPan GRMHandPanBinaryData grmh_core juce::juce_audio_utils
             juce::juce_recommended_config_flags)
         target_compile_definitions(${name} PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     endfunction()

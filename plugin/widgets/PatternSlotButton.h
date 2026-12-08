@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Anthony Charretier
 //
 // One pattern of a bank: its number and its name, a dot when it holds hits, a sakura border when it is the one being
-// edited, a vermilion one while a key plays it. A click chooses it, a right click asks for its menu.
+// edited, a hanada one while a key plays it (as the song's block playing in the arranger). A click chooses it, a right
+// click asks for its menu.
 #pragma once
 
 #include <functional>

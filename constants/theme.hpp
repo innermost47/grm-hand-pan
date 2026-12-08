@@ -31,7 +31,9 @@ struct ColorScheme
 {
     std::uint32_t window, panel, raised, line, text, text_dim, muted, accent, accent_deep, right_hand, right_hand_deep,
         left_hand, left_hand_deep, playing;
-    std::uint32_t song_playing; // the song's block playing, next to sakura ones: its complementary hanada (Anthony)
+    // a list's item playing (a pattern a key plays, the song's block playing), next to the sakura edited one: its
+    // complementary hanada (Anthony); vermilion over sakura clashed
+    std::uint32_t item_playing;
 
     static constexpr ColorScheme from(const Palette& p)
     {

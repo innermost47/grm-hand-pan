@@ -3,13 +3,14 @@
 //
 // The design system holds: its typefaces are embedded and found by the look and feel, the text reads on every surface
 // (WCAG 2.1 contrast: 4.5 for text, 3 for what is not text), the two hands' colours stand apart from the surfaces and
-// from each other, and vermilion marks only what plays.
+// from each other, vermilion marks only what plays, and a list's item playing is hanada.
 #include <cmath>
 #include <cstdio>
 
 #include "../constants/theme.hpp"
 #include "../plugin/style/HandPanLookAndFeel.h"
 #include "../plugin/style/Typefaces.h"
+#include "../plugin/widgets/PatternSlotButton.h"
 #include "support/test_report.hpp"
 
 using namespace grmh;
@@ -91,8 +92,35 @@ void check_hands(test::TestReport& report)
     report.expect(hue_gap(right, left) >= 90.0f, "the two hands are told apart by their hue");
     report.expect(hue_gap(playing, left) >= 90.0f && playing.getSaturation() > right.getSaturation() + 0.2f,
                   "what plays is told apart from both hands: vermilion, more saturated than the cherry blossom");
-    const juce::Colour song(COLORS.song_playing), accent(COLORS.accent);
-    report.expect(hue_gap(song, accent) >= 90.0f, "the song's block playing stands apart from the sakura edited one");
+    const juce::Colour item(COLORS.item_playing), accent(COLORS.accent);
+    report.expect(hue_gap(item, accent) >= 90.0f, "a list's item playing stands apart from the sakura edited one");
+}
+
+// ticket 22: a pattern a key plays is drawn as the song's block playing (hanada), not in vermilion
+void check_playing_slot(test::TestReport& report)
+{
+    HandPanLookAndFeel look;
+    PatternSlotButton slot;
+    slot.setLookAndFeel(&look);
+    slot.setBounds(0, 0, 120, 28);
+    slot.show(1, "Groove", true, true, true);
+    juce::Image image(juce::Image::ARGB, slot.getWidth(), slot.getHeight(), true);
+    {
+        juce::Graphics g(image); // the pixels are read once it is done
+        slot.paint(g);
+    }
+    const juce::Colour border = image.getPixelAt(slot.getWidth() / 2, 0); // the ring's row fully covered
+    std::printf("  a playing slot's border: #%s\n", border.toDisplayString(false).toRawUTF8());
+    const auto near = [&](std::uint32_t argb)
+    {
+        const juce::Colour c(argb);
+        return std::abs(border.getRed() - c.getRed()) + std::abs(border.getGreen() - c.getGreen()) +
+                   std::abs(border.getBlue() - c.getBlue()) <
+               60;
+    };
+    report.expect(near(COLORS.item_playing) && !near(COLORS.playing),
+                  "a pattern a key plays has a hanada border, as the song's block playing");
+    slot.setLookAndFeel(nullptr);
 }
 } // namespace
 
@@ -103,5 +131,6 @@ int main()
     check_typefaces(report);
     check_contrast(report);
     check_hands(report);
+    check_playing_slot(report);
     return report.finish();
 }

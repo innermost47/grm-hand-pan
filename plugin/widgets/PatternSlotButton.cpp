@@ -31,11 +31,11 @@ void PatternSlotButton::paint(juce::Graphics& g)
         g.setColour(HandPanLookAndFeel::colour(COLORS.text).withAlpha(OPACITY.hover));
         g.fillRoundedRectangle(area, BORDERS.corner);
     }
-    g.setColour(HandPanLookAndFeel::colour(playing_ ? COLORS.playing : (current_ ? COLORS.accent : COLORS.line)));
+    g.setColour(HandPanLookAndFeel::colour(playing_ ? COLORS.item_playing : (current_ ? COLORS.accent : COLORS.line)));
     g.drawRoundedRectangle(area, BORDERS.corner, playing_ || current_ ? BORDERS.ring : BORDERS.hairline);
 
     auto text = getLocalBounds().reduced(SPACING.md, 0);
-    g.setColour(HandPanLookAndFeel::colour(playing_ ? COLORS.playing : COLORS.muted));
+    g.setColour(HandPanLookAndFeel::colour(playing_ ? COLORS.item_playing : COLORS.muted));
     g.setFont(Typefaces::get().interface(TYPOGRAPHY.caption, Typefaces::Weight::light));
     g.drawText(juce::String(number_), text.removeFromLeft(DIMENSIONS.slot_number), juce::Justification::centredLeft);
     if (used_)

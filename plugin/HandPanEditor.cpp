@@ -24,9 +24,11 @@ HandPanEditor::HandPanEditor(HandPanProcessor& processor)
 
 HandPanEditor::~HandPanEditor() { setLookAndFeel(nullptr); }
 
+// Space plays and stops the plugin's own clock only where the plugin is the application (standalone); in a host it is
+// left unconsumed, so the host's window receives it and plays or stops the host itself
 bool HandPanEditor::keyPressed(const juce::KeyPress& key)
 {
-    if (key != juce::KeyPress(juce::KeyPress::spaceKey))
+    if (!processor_.standalone() || key != juce::KeyPress(juce::KeyPress::spaceKey))
         return false;
     grmh::Transport& transport = processor_.transport();
     if (transport.shown_playing())

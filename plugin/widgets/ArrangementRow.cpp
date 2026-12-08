@@ -68,7 +68,7 @@ void ArrangementRow::paint(juce::Graphics& g)
     const auto bounds = getLocalBounds().toFloat().reduced(BORDERS.hairline * 0.5f);
     g.setColour(colour(COLORS.raised));
     g.fillRoundedRectangle(bounds, BORDERS.corner);
-    g.setColour(colour(playing_ ? COLORS.song_playing : (edited_ ? COLORS.accent : COLORS.line)));
+    g.setColour(colour(playing_ ? COLORS.item_playing : (edited_ ? COLORS.accent : COLORS.line)));
     g.drawRoundedRectangle(bounds, BORDERS.corner, playing_ || edited_ ? BORDERS.ring : BORDERS.hairline);
     if (selected_)
     {

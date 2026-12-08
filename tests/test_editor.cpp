@@ -157,6 +157,36 @@ void check_bar_copy(test::TestReport& report, HandPanProcessor& processor, Seque
     report.expect(bar_steps(1) == std::vector<int>{1, 3} && bar_steps(2) == std::vector<int>{1, 3} &&
                       bar_steps(3) == std::vector<int>{1, 3},
                   "a bar copied, Ctrl + V on each bar the roll scrolls to: the bar there, its own hits gone");
+
+    // ticket 23: Ctrl + A selects the bar on screen, not the whole pattern; Ctrl + C, scroll, Ctrl + V copies it
+    Pattern sparse = processor.pattern();
+    sparse.hits.clear();
+    for (int step : {per_bar + 2, per_bar + 7})
+    {
+        hit.step = step;
+        sparse.hits.push_back(hit);
+    }
+    hit.step = 0;
+    sparse.hits.push_back(hit);
+    processor.set_pattern(sparse);
+    roll.refresh();
+    roll.scroll_bars(-10);
+    settle(roll);
+    roll.scroll_bars(1);
+    settle(roll);
+    roll.keyPressed(juce::KeyPress('a', juce::ModifierKeys::commandModifier, 0));
+    report.expect(roll.selected_bars() == std::vector<int>{1} && roll.selection().size() == 2,
+                  "Ctrl + A on bar 2: that bar selected, its two hits, not the first bar's");
+    roll.keyPressed(juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0));
+    roll.scroll_bars(2);
+    settle(roll);
+    roll.keyPressed(juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0));
+    report.expect(bar_steps(3) == std::vector<int>{2, 7} && bar_steps(0) == std::vector<int>{0} &&
+                      bar_steps(1) == std::vector<int>{2, 7} && bar_steps(2).empty(),
+                  "Ctrl + A, Ctrl + C, scroll two bars, Ctrl + V: bar 2 copied onto bar 4, the others as they were");
+    roll.select_all();
+    report.expect(roll.selection().size() == 5 && roll.selected_bars().empty(),
+                  "the button Select all: still the whole pattern");
     roll.scroll_bars(-10);
     settle(roll);
     processor.set_pattern(Pattern{}); // the pattern as the checks after these expect it: empty, one bar
@@ -309,6 +339,28 @@ void check_patterns(test::TestReport& report, HandPanProcessor& processor, HandP
                   "back to A1: its hit is still there");
 }
 
+// ticket 21: where the plugin is the application (standalone), Space plays and stops its own clock
+void check_standalone_space(test::TestReport& report)
+{
+    juce::AudioProcessor::setTypeOfNextNewPlugin(juce::AudioProcessor::wrapperType_Standalone);
+    HandPanProcessor processor;
+    juce::AudioProcessor::setTypeOfNextNewPlugin(juce::AudioProcessor::wrapperType_Undefined);
+    processor.setPlayConfigDetails(0, 2, 48000.0, 512);
+    processor.prepareToPlay(48000.0, 512);
+    HandPanEditor editor(processor);
+    juce::AudioBuffer<float> block(2, 512);
+    juce::MidiBuffer none;
+    processor.processBlock(block, none);
+    const bool consumed = editor.keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+    processor.processBlock(block, none);
+    const bool played = processor.transport().shown_playing();
+    editor.keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+    processor.processBlock(block, none);
+    report.expect(processor.standalone() && consumed && played && !processor.transport().shown_playing() &&
+                      processor.transport().shown_beat() == 0.0,
+                  "standalone: Space plays, Space again stops (back to the start)");
+}
+
 // the arranger: blocks added, turned, repeated, moved, removed; the song saved; Song played, the roll following it
 void check_arranger(test::TestReport& report, HandPanProcessor& processor, HandPanEditor& editor)
 {
@@ -399,15 +451,12 @@ void check_arranger(test::TestReport& report, HandPanProcessor& processor, HandP
     processor.transport().stop();
     song_switch->setValueNotifyingHost(0.0f);
 
-    // Space plays and stops, wherever the keyboard is
+    // ticket 21: in a host, Space is the host's: left unconsumed, the plugin's clock still
     processor.processBlock(block, none);
-    editor.keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+    const bool consumed = editor.keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
     processor.processBlock(block, none);
-    const bool played = processor.transport().shown_playing();
-    editor.keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
-    processor.processBlock(block, none);
-    report.expect(played && !processor.transport().shown_playing() && processor.transport().shown_beat() == 0.0,
-                  "Space plays, Space again stops (back to the start)");
+    report.expect(!consumed && !processor.transport().shown_playing(),
+                  "hosted: Space left to the host, the plugin's clock does not play");
 
     // the loader turns while the instrument is solved
     editor.top_bar().refresh();
@@ -451,8 +500,8 @@ int main()
         scales->setSelectedId(6, juce::sendNotificationSync); // D Mixolydian
         auto& seq = dynamic_cast<HandPanEditor&>(*editor).sequencer_view();
         seq.refresh();
-        report.expect(processor.notes().size() == 10 && processor.note_names()[5] == "F\xe2\x99\xaf" "4",
-                      "D Mixolydian chosen: ten fields, its F♯4 written with a sharp");
+        report.expect(processor.notes().size() == 9 && processor.note_names()[5] == "F\xe2\x99\xaf" "4",
+                      "D Mixolydian chosen: nine fields, its F♯4 written with a sharp");
         scales->setSelectedId(1, juce::sendNotificationSync);
         seq.refresh();
         report.expect(processor.notes().size() == 9, "back to D Kurd");
@@ -564,5 +613,6 @@ int main()
     check_patterns(report, processor, dynamic_cast<HandPanEditor&>(*editor));
     check_arranger(report, processor, dynamic_cast<HandPanEditor&>(*editor));
     editor.reset();
+    check_standalone_space(report);
     return report.finish();
 }

@@ -21,8 +21,9 @@
 // bar whole, Ctrl + click adds another (or takes it out): Ctrl + C copies the bars as they lie, rests included;
 // Ctrl + V puts them in the bar on screen (in each bar selected, when several are), in place of what it held, so that
 // a bar is pasted bar after bar as the roll scrolls; Ctrl + D puts them right after the last, then selects those, so
-// that Ctrl + D again goes on filling the pattern (Anthony, 01/12/2026). The usual shortcuts: Ctrl + A, C, X, V, D (clone), Z,
-// Shift + Z or Y, Delete, Escape.
+// that Ctrl + D again goes on filling the pattern (Anthony, 01/12/2026). Ctrl + A selects the bar on screen, as its
+// number clicked (Anthony, 08/12/2026: the button Select all keeps the whole pattern). The usual shortcuts: Ctrl + C,
+// X, V, D (clone), Z, Shift + Z or Y, Delete, Escape.
 #pragma once
 
 #include <functional>

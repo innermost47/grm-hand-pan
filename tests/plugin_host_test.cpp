@@ -83,10 +83,13 @@ int main()
     const double waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     std::printf("  the instrument was ready after %.1f s\n", waited);
     report.expect(plugin.instrument_ready(), "the solver solves the instrument");
+    // ticket 24: the calibrations solved by the build, the first sound waits for the instrument alone (0.8 s measured,
+    // 15 s before)
+    report.expect(waited < 3.0, "the instrument ready within 3 s of the plugin's start");
     report.expect(silent_while_waiting, "silent, and alive, while it does");
     play(plugin, -1, 0, 2); // the model is taken between two blocks
 
-    // ticket 11L: the mistuning knob solves the instrument again, the calibrations kept (no 15 s wait)
+    // ticket 11L: the mistuning knob solves the instrument again, within seconds
     {
         const auto as_measured = plugin.sound_model();
         auto* mistuning = plugin.parameters().getParameter(grmh::plugin::PARAM_MISTUNING);

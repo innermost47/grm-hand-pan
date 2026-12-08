@@ -12,6 +12,7 @@
 
 #include "../constants/scales.hpp"
 #include "../core/instrument.hpp"
+#include "../core/offline_renderer.hpp"
 #include "support/test_report.hpp"
 
 using namespace grmh;

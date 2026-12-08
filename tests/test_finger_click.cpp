@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "../constants/scales.hpp"
+#include "../core/calibration_solver.hpp"
 #include "../core/instrument.hpp"
 #include "support/test_report.hpp"
 

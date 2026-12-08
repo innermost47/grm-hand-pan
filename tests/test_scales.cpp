@@ -40,12 +40,12 @@ int main()
     for (const Scale& scale : SCALES)
     {
         const auto notes = scale.notes();
-        held = held && scale.count == (int)notes.size() && scale.count >= 7 && scale.count <= MAX_FIELDS;
+        held = held && scale.count == (int)notes.size() && scale.count == SCALE_NOTES && scale.count <= MAX_FIELDS;
         for (size_t i = 1; i < notes.size(); ++i)
             rising = rising && notes[i] > notes[i - 1];
     }
     report.expect(rising, "every scale: the ding lowest, the fields rising from it");
-    report.expect(held, "every scale: 7 notes or more, no more fields than the engine holds");
+    report.expect(held, "every scale: nine notes, the ding and eight fields, within what the engine holds");
     report.expect(SCALES[1].note(8) == 72 && std::string(SCALES[1].name).find("Amara") != std::string::npos,
                   "Celtic minor and Amara, one scale (its high C5)");
 

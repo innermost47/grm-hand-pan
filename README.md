@@ -49,16 +49,16 @@ Builds for **Windows**, **macOS** and **Linux** (VST3 and standalone, plus Audio
   `xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/GRM Hand Pan.vst3"`.
 - **Linux**: copy the `GRM Hand Pan.vst3` folder to `~/.vst3`, or run the standalone `GRM Hand Pan`.
 
-The first time it loads, the instrument calibrates itself on its measurements: it stays silent for about 15 seconds,
-then plays. A loader under its name turns while the instrument is being solved. When a newer version is out, the
+It plays within a second of loading: the instrument's calibrations on its measurements are solved when the plugin is
+built, not when it starts. A loader under its name turns while the instrument is being solved. When a newer version is out, the
 plugin says so once, in a dialog (it asks GitHub for its latest release; "Don't ask me again" is remembered).
 
 ### Scales
 
 **D Kurd** (D3 / A3 Bb3 C4 D4 E4 F4 G4 A4, by default), **D Celtic minor (Amara)**, **F Pygmy**, **D Hijaz**,
-**D Integral**, **D Mixolydian** and **C Aegean**, chosen in the top bar. Each is spelled as a maker publishes it
-(the sources are in `constants/scales.hpp`); the notes under the shell some makers add are not modelled yet. A
-pattern keeps its fields when the scale changes.
+**D Integral**, **D Mixolydian** and **C Aegean**, chosen in the top bar, all with nine notes (the ding and eight
+fields). Each is spelled as a maker publishes it (the sources are in `constants/scales.hpp`); the notes under the
+shell some makers add are not modelled yet. A pattern keeps its fields when the scale changes.
 
 ### The Hand Pan Roll
 
@@ -70,7 +70,8 @@ pattern keeps its fields when the scale changes.
   draws a selection rectangle, Ctrl + click adds a strike to the selection; a double-click removes one; a right click
   chooses its hand and what it does. Two strikes on one field at one step are a **flam**; a third strike at a step is
   refused: a player has two hands.
-  The usual shortcuts work: Ctrl + A, C, X, V, D (clone), Z, Shift + Z or Y, Delete, Escape.
+  The usual shortcuts work: Ctrl + C, X, V, D (clone), Z, Shift + Z or Y, Delete, Escape; **Ctrl + A** selects the
+  bar on screen (the **SELECT ALL** button, the whole pattern).
 - **Where you strike counts**: each field shows its sweet spots, faintly: the middle (its dome's apex) for the
   fundamental, the marks on its left and right where the octave rings louder, above and below where the fifth does.
   A strike taken by its body moves (and lands on a sweet spot it comes close to); taken by its rim, it gets louder or
@@ -85,7 +86,7 @@ pattern keeps its fields when the scale changes.
 - **Two hands**: each strike is played by the hand of its side, the fields in the middle in turn, pink for the right
   hand, blue for the left; a left-hander's switch mirrors the roll.
 - **Patterns**, on the left: four banks (A to D) of sixteen patterns, each with its name, its time signature and its
-  length (1 to 16 bars); a right click renames, copies, pastes or clears one.
+  length (1 to 16 bars); a right click renames, copies, pastes or clears one. The pattern a key plays shows in blue.
 - **The arranger**, on the right: the song as blocks read from the top down, each a pattern played a number of times
   (its letter picks the variation, A2 to B2...) or a silence in the signature you choose. Drag a pattern in from the
   left, drag a block to move it, Ctrl + Z to undo. **Song** plays it instead of the pattern being edited, the block
@@ -96,7 +97,8 @@ pattern keeps its fields when the scale changes.
 - **Export**: the pattern being edited, or the song, to a 24-bit stereo WAV file.
 - **Settings**: the volume (V), the stereo width (W), the instrument's mistuning (M: 100 % as measured on real
   handpans, 0 % every overtone on its ratio, up to 300 %), the instrument **on the lap** (on by default), the tempo
-  (in the standalone; in a host, the host's), the scale. **Space** plays and stops.
+  (in the standalone; in a host, the host's), the scale. In the standalone, **Space** plays and stops; in a host,
+  Space is left to the host.
 
 Everything (scale, patterns, song, hands) is saved with your project.
 
@@ -185,7 +187,9 @@ built on **Windows** (Visual Studio 2022), **macOS** and **Linux**.
 
 **Releases** are built by GitHub Actions (`.github/workflows/release.yml`): a push on `main` whose version in
 `CMakeLists.txt` has no release yet builds Windows, Linux and macOS, runs the tests and publishes the release with
-`RELEASE_NOTE.md` (its first line, `# <title>`, is the release's title).
+`RELEASE_NOTE.md` (its first line, `# <title>`, is the release's title). Every build runs `tools/solve_calibration`
+first: it solves the instrument's calibrations (about 15 seconds, again only when their data or networks change) and
+writes them as a header the plugin is compiled with.
 
 ### Windows
 
@@ -266,14 +270,14 @@ error before it was kept.
 | `strike_network`     | the impact, the hardening pulp, the force pulse's spectrum, louder is brighter                                                                    |
 | `sound_engine`       | partials at the model's frequencies, decay, the air mode, the level, the lock-free mailbox                                                        |
 | `mode_radiation`     | monopole, dipole and quadrupole fields against their compact and incoherent limits                                                                |
-| `mode_participation` | the calibrated instrument against the recorded notes                                                                                              |
+| `mode_participation` | the calibrated instrument against the recorded notes, the calibrations solved by the build the same bit for bit                                   |
 | `sympathetic_fields` | energy kept by the exchange, the coupling against its measurements, the beatings                                                                  |
 | `finger_click`       | the contact pulse, Newton over a baffle, the click left to the modes below them, louder is brighter                                               |
 | `pulp_impact`        | the finger's impact in time: the strike's momentum, a faster finger harder, shorter and brighter                                                  |
 | `strike_placement`   | the modes' shapes, the octave and the fifth louder on their antinodes, the place drawn reaching the engine                                        |
 | `resting_finger`     | the modal masses, a muted note, a harmonic (one hit, both hands), a finger lifted, the gestures compiled in order                                 |
 | `wheel_gestures`     | a touchpad's swipe a bar, however hard, swipes in a row each taken                                                                                |
-| `scales`             | each scale spelled as published and read into notes, D Kurd unchanged, every scale solved as an instrument                                        |
+| `scales`             | each scale spelled as published and read into notes, nine notes each, D Kurd unchanged, every scale solved as an instrument                       |
 | `field_layout`       | where the fields sit and sound, constant-power stereo gains                                                                                       |
 | `pattern_sequencer`  | the grid, a circle as a velocity, the two hands, the weak hand, flams, the loop whatever the host's blocks                                        |
 | `transport_clock`    | the host's clock or the plugin's own (play, pause, stop), the strikes of a block, bar.beat.step                                                   |
@@ -282,9 +286,9 @@ error before it was kept.
 | `pattern_library`    | the banks, a pattern's length and signature                                                                                                       |
 | `pattern_player`     | a pattern asked for starts on the next bar line, let go it stops, whatever the host's blocks                                                      |
 | `arrangement`        | the song's blocks one after the other, repeats, silences in any signature, played once, the loop                                                  |
-| `design_system`      | the typefaces, text contrast (WCAG), the two hands' colours                                                                                       |
-| `plugin_as_hosted`   | the plugin called as a host would: MIDI to sound, stereo, the roll, the volume, keys playing patterns, the song, the WAV export, state            |
-| `plugin_editor`      | the window: knobs and parameters, the transport, drawing with the mouse and the shortcuts, the banks, the arranger, the session saved bit for bit |
+| `design_system`      | the typefaces, text contrast (WCAG), the two hands' colours, the pattern playing drawn in blue                                                    |
+| `plugin_as_hosted`   | the plugin called as a host would: ready within seconds, MIDI to sound, stereo, the roll, the volume, keys playing patterns, the song, the WAV export, state |
+| `plugin_editor`      | the window: knobs and parameters, the transport, Space to the host, drawing with the mouse and the shortcuts, the banks, the arranger, the session saved bit for bit |
 | `update_dialog`      | versions compared, GitHub's answer read, the dialog with the GRM's equations, closed once, shown over the window                                  |
 
 ## Layout

@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <string>
 
+#include "../core/calibration_solver.hpp"
 #include "../core/instrument.hpp"
 #include "support/test_report.hpp"
 
@@ -17,6 +18,18 @@ int main()
 {
     test::TestReport report("participation");
     const Participation& p = participation();
+    // ticket 24: the plugin starts with the calibrations the build solved; they are the ones solved here, bit for bit
+    {
+        const Calibration built = calibration(), solved = solve_calibration();
+        const auto same = [](const Measured& a, const Measured& b) { return a.value == b.value && a.spread == b.spread; };
+        report.expect(same(built.participation.octave, solved.participation.octave) &&
+                          same(built.participation.fifth, solved.participation.fifth) &&
+                          same(built.participation.untuned, solved.participation.untuned) &&
+                          same(built.participation.click, solved.participation.click) &&
+                          built.coupling_rate == solved.coupling_rate &&
+                          built.mistuning_spread == solved.mistuning_spread,
+                      "the calibrations the build solved are the ones solved now, bit for bit");
+    }
     const auto db = [](const Measured& m) { return 20.0 * std::log10(m.value); };
     std::printf("  participation: octave %.1f dB, fifth %.1f dB, untuned %.1f dB (+/- %.1f dB each)\n",
                 db(p.octave), db(p.fifth), db(p.untuned), 20.0 * p.untuned.sigma_dex());

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Anthony Charretier
 //
 // What tells the player to wait: a sakura arc turning and a word ("Solving the instrument"), while the networks solve
-// (the first calibrations, the instrument put on the lap...). Hidden the rest of the time; it turns at the screen's
+// (the first instrument, the instrument put on the lap...). Hidden the rest of the time; it turns at the screen's
 // rhythm (VBlankAttachment).
 #pragma once
 

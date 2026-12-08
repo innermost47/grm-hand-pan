@@ -3,7 +3,7 @@
 //
 // The patterns (design/README.md, the zone on the left): the sixteen patterns of a bank in two columns, the banks
 // A B C D under them, and what the MIDI keys play (notes, or patterns from C1: the one a key plays shows in
-// vermilion). A click on a pattern edits it; a right click renames, copies, pastes over or clears it.
+// hanada). A click on a pattern edits it; a right click renames, copies, pastes over or clears it.
 // Refreshed at the screen's rhythm (VBlankAttachment).
 #pragma once
 

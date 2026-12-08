@@ -759,7 +759,7 @@ bool SequencerView::keyPressed(const juce::KeyPress& key)
 		{juce::KeyPress(juce::KeyPress::deleteKey), [this] { remove_selection(); }},
 		{juce::KeyPress(juce::KeyPress::backspaceKey), [this] { remove_selection(); }},
 		{juce::KeyPress(juce::KeyPress::escapeKey), [this] { selection_.clear(); selected_bars_.clear(); repaint(); }},
-		{juce::KeyPress('a', command, 0), [this] { select_all(); }},
+		{juce::KeyPress('a', command, 0), [this] { select_bar(shown_bar(), false); }}, // the bar on screen (Anthony)
 		{juce::KeyPress('c', command, 0), [this] { copy(); }},
 		{juce::KeyPress('x', command, 0), [this] { cut(); }},
 		{juce::KeyPress('v', command, 0), [this] { paste(); }},
